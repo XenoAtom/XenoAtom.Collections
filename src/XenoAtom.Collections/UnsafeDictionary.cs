@@ -1084,8 +1084,16 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         /// </summary>
         /// <param name="item">The key to find.</param>
         /// <returns><c>true</c> if the dictionary contains the key.</returns>
-        public bool Contains(TKey item) =>
-            _dictionary.ContainsKey(item);
+        /// <exception cref="ArgumentNullException">If <paramref name="item"/> is null.</exception>
+        public bool Contains(TKey item)
+        {
+            if (item == null)
+            {
+                ThrowHelper.ThrowArgumentNullException(ExceptionArgument.item);
+            }
+
+            return _dictionary.ContainsKey(item!);
+        }
 
         bool ICollection<TKey>.Remove(TKey item)
         {

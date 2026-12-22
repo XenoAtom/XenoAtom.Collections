@@ -199,6 +199,13 @@ public class UnsafeDictionaryTests
     }
 
     [TestMethod]
+    public void TestKeysContainsNull()
+    {
+        var keys = new UnsafeDictionary<string, int>().Keys;
+        Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => keys.Contains(null!)).ParamName);
+    }
+
+    [TestMethod]
     public void TestSameAsDictionaryWithInt() => CheckSameAsDictionary(i => i * 7919 - 1000, i => i);
 
     [TestMethod]
