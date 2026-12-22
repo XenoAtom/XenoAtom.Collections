@@ -137,11 +137,12 @@ public static class SpanSortExtensions
 
             while (left < right)
             {
-                while (comparer.LessThan(Unsafe.Add(ref rkey, ++left), pivot))
+                // A valid comparer always stops on the pivot or on the first item. The checks of the bounds are for an invalid comparer (e.g using <= instead of <).
+                while (++left < hi - 1 && comparer.LessThan(Unsafe.Add(ref rkey, left), pivot))
                 {
                 }
 
-                while (comparer.LessThan(pivot, Unsafe.Add(ref rkey, --right)))
+                while (--right > 0 && comparer.LessThan(pivot, Unsafe.Add(ref rkey, right)))
                 {
                 }
 
