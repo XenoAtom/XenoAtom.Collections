@@ -26,9 +26,9 @@ The code has been derived from the .NET Core runtime released under the MIT lice
 - Struct based collections to avoid an allocation for the container and improve locality
 - Proper debugger support for collections with custom `DebuggerDisplay`
 - A few advanced unsafe methods to avoid checks
-    - e.g `Unsafe<T>.UnsafeSetCount`, `Unsafe<T>.UnsafeGetRefAt`...
+    - e.g `UnsafeList<T>.UnsafeSetCount`, `UnsafeList<T>.UnsafeGetRefAt`...
 - A fast sort by ref via `Span<T>.SortByRef` that can inline the comparer and avoid the copy to the stack of the value being compared.
-- - NativeAOT compatible
+- NativeAOT compatible
 - `net8.0`+ support
 
 ## 📖 Usage
@@ -37,7 +37,7 @@ In general, the API is similar to the standard collections.
 
 > It is recommended to not expose in public APIs these unsafe collections but instead use them internally for performance-critical scenarios.
 
-Here are some examples
+See the [user guide](https://github.com/XenoAtom/XenoAtom.Collections/blob/main/doc/readme.md) for the differences with the standard collections. Here are some examples:
 
 
 - `UnsafeList<T>`
@@ -83,7 +83,7 @@ Here are some examples
   ```
 - `UnsafeHashSet<T>`
   ```c#
-  // UnsafeDictionary is a struct, but the underlying array is a managed array
+  // UnsafeHashSet is a struct, but the underlying array is a managed array
   var hashSet = new UnsafeHashSet<int>();
   hashSet.Add(1);
   hashSet.Add(2);
@@ -97,41 +97,35 @@ Here are some examples
 
 ## 📊 Benchmarks
 
-Some benchmarks are available in the `src\XenoAtom.Collections.Bench` folder. Here are some results:
+Some benchmarks are available in the `src/XenoAtom.Collections.Bench` folder. The results below are for .NET 11.0.1 on an AMD Ryzen 9 9950X with Windows 11. They vary by about 10% between runs, and more for the dictionary.
 
-- `UnsafeList<T>` and `UnsafeDictionary<TKey, TValue>` can be up to 20% faster than the standard `List<T>` and `Dictionary<TKey, TValue>` for some scenarios.
-- `UnsafeList<T>.N16` can be up to 50% faster than the standard `List<T>` for adding elements.
-- `Span<T>.SortByRef` can be up to 50% faster than `Array.Sort`/`Span.Sort` for some scenarios.
+Adding 9 items to a list, after a `Clear`:
 
+| Method | Mean | StdDev | Ratio |
+|--------|-----:|-------:|------:|
+| `UnsafeList<int>.Add` | 3.667 ns | 0.381 ns | 0.83 |
+| `UnsafeList<int>.N16.Add` | 1.999 ns | 0.025 ns | 0.45 |
+| `List<int>.Add` | 4.419 ns | 0.089 ns | 1.00 |
 
-| Method                    | Mean     | Error     | StdDev    | Ratio |
-|-------------------------- |---------:|----------:|----------:|------:|
-| `UnsafeList<int>.Add`     | 4.807 ns | 0.0667 ns | 0.0624 ns |  0.79 |
-| `UnsafeList<int>.N16.Add` | 2.570 ns | 0.0172 ns | 0.0161 ns |  0.42 |
-| `List<int>.Add`           | 6.090 ns | 0.0361 ns | 0.0338 ns |  1.00 |
+Adding 9 items to a dictionary, after a `Clear`, and reading them:
 
+| Method | Mean | StdDev | Ratio |
+|--------|-----:|-------:|------:|
+| `UnsafeDictionary<int, int>` | 42.782 ns | 9.868 ns | 0.94 |
+| `Dictionary<int, int>` | 45.698 ns | 1.668 ns | 1.00 |
 
-| Method                       | Mean     | Error    | StdDev   | Ratio |
-|----------------------------- |---------:|---------:|---------:|------:|
-| `UnsafeDictionary<int, int>` | 44.85 ns | 0.577 ns | 0.539 ns |  0.81 |
-| `Dictionary<int, int>`       | 55.06 ns | 0.307 ns | 0.287 ns |  1.00 |
+Sorting structs of 16 bytes. `SortByRef` does not allocate:
 
-
-| Method    | ParamSize | Mean         | Error     | StdDev    | Ratio | Gen0   | Allocated | Alloc Ratio |
-|---------- |---------- |-------------:|----------:|----------:|------:|-------:|----------:|------------:|
-| SortByRef | 3         |     6.468 ns | 0.0631 ns | 0.0590 ns |  0.43 |      - |         - |        0.00 |
-| Sort      | 3         |    14.993 ns | 0.0419 ns | 0.0350 ns |  1.00 | 0.0038 |      64 B |        1.00 |
-|           |           |              |           |           |       |        |           |             |
-| SortByRef | 8         |    30.392 ns | 0.1365 ns | 0.1277 ns |  0.75 |      - |         - |        0.00 |
-| Sort      | 8         |    40.525 ns | 0.1555 ns | 0.1379 ns |  1.00 | 0.0038 |      64 B |        1.00 |
-|           |           |              |           |           |       |        |           |             |
-| SortByRef | 16        |    73.797 ns | 0.1232 ns | 0.1092 ns |  0.59 |      - |         - |        0.00 |
-| Sort      | 16        |   125.879 ns | 0.5184 ns | 0.4849 ns |  1.00 | 0.0038 |      64 B |        1.00 |
-|           |           |              |           |           |       |        |           |             |
-| SortByRef | 256       |   870.983 ns | 1.4083 ns | 1.0995 ns |  0.48 |      - |         - |        0.00 |
-| Sort      | 256       | 1,813.291 ns | 8.7028 ns | 8.1406 ns |  1.00 | 0.0038 |      64 B |        1.00 |
-
-
+| Items | Order | `SortByRef` | `Span.Sort` | Ratio | Allocated by `Span.Sort` |
+|------:|-------|------------:|------------:|------:|-------------------------:|
+| 3 | Reversed | 3.9 ns | 12.5 ns | 0.31 | 56 B |
+| 8 | Reversed | 23.0 ns | 28.7 ns | 0.80 | 56 B |
+| 16 | Reversed | 55.8 ns | 69.8 ns | 0.80 | 56 B |
+| 256 | Reversed | 687.9 ns | 1230.3 ns | 0.56 | 56 B |
+| 3 | Random | 3.3 ns | 11.6 ns | 0.29 | 56 B |
+| 8 | Random | 17.6 ns | 24.5 ns | 0.72 | 56 B |
+| 16 | Random | 38.1 ns | 56.6 ns | 0.67 | 56 B |
+| 256 | Random | 1031.0 ns | 1467.2 ns | 0.70 | 56 B |
 
 ## 🪪 License
 
