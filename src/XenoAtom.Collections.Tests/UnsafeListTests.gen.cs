@@ -270,6 +270,7 @@ public class UnsafeListTests
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -287,6 +288,7 @@ public class UnsafeListTests
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -304,6 +306,7 @@ public class UnsafeListTests
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -322,6 +325,7 @@ public class UnsafeListTests
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -821,6 +825,24 @@ public class UnsafeListTests
     }
 
     [TestMethod]
+    public void TestConstructorWithArrayOfDerivedType()
+    {
+        string[] array = ["1", "2"];
+        var list = new UnsafeList<object>(array);
+        list[0] = 3;
+        list.RemoveLast();
+        list.UnsafeGetOrCreate(1) = 4;
+        CollectionAssert.AreEqual(new object[] { 3, 4 }, list.ToArray());
+        CollectionAssert.AreEqual(new[] { "1", "2" }, array);
+
+        // An array of the same type is not copied
+        object[] array2 = ["1", "2"];
+        list = new UnsafeList<object>(array2);
+        list[0] = 3;
+        Assert.AreEqual(3, array2[0]);
+    }
+
+    [TestMethod]
     public void TestUnsafeGetBatch()
     {
         var list = new UnsafeList<int>();
@@ -1147,6 +1169,7 @@ public class UnsafeListTestsN8
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -1164,6 +1187,7 @@ public class UnsafeListTestsN8
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -1181,6 +1205,7 @@ public class UnsafeListTestsN8
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -1199,6 +1224,7 @@ public class UnsafeListTestsN8
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -1981,6 +2007,7 @@ public class UnsafeListTestsN16
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -1998,6 +2025,7 @@ public class UnsafeListTestsN16
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -2015,6 +2043,7 @@ public class UnsafeListTestsN16
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -2033,6 +2062,7 @@ public class UnsafeListTestsN16
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -2815,6 +2845,7 @@ public class UnsafeListTestsN32
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -2832,6 +2863,7 @@ public class UnsafeListTestsN32
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -2849,6 +2881,7 @@ public class UnsafeListTestsN32
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -2867,6 +2900,7 @@ public class UnsafeListTestsN32
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -3649,6 +3683,7 @@ public class UnsafeListTestsN64
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -3666,6 +3701,7 @@ public class UnsafeListTestsN64
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -3683,6 +3719,7 @@ public class UnsafeListTestsN64
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -3701,6 +3738,7 @@ public class UnsafeListTestsN64
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -4483,6 +4521,7 @@ public class UnsafeListTestsN128
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -4500,6 +4539,7 @@ public class UnsafeListTestsN128
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -4517,6 +4557,7 @@ public class UnsafeListTestsN128
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -4535,6 +4576,7 @@ public class UnsafeListTestsN128
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -5317,6 +5359,7 @@ public class UnsafeListTestsN256
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -5334,6 +5377,7 @@ public class UnsafeListTestsN256
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -5351,6 +5395,7 @@ public class UnsafeListTestsN256
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -5369,6 +5414,7 @@ public class UnsafeListTestsN256
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -6151,6 +6197,7 @@ public class UnsafeListTestsN512
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -6168,6 +6215,7 @@ public class UnsafeListTestsN512
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -6185,6 +6233,7 @@ public class UnsafeListTestsN512
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -6203,6 +6252,7 @@ public class UnsafeListTestsN512
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -6985,6 +7035,7 @@ public class UnsafeListTestsN1024
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -7002,6 +7053,7 @@ public class UnsafeListTestsN1024
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -7019,6 +7071,7 @@ public class UnsafeListTestsN1024
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -7037,6 +7090,7 @@ public class UnsafeListTestsN1024
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -7558,5 +7612,117 @@ public class UnsafeListTestsN1024
     private struct IntComparerByRef : IComparerByRef<int>
     {
         public bool LessThan(in int left, in int right) => left.CompareTo(right) < 0;
+    }
+}
+
+[TestClass]
+public class UnsafeListTestsN2
+{
+    [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N2();
+        Assert.AreEqual(2, list.Capacity);
+        for (int i = 0; i < 2; i++)
+        {
+            list.Add(i);
+        }
+        var expected = Enumerable.Range(0, 2).ToArray();
+        CollectionAssert.AreEqual(expected, list.ToArray());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(2));
+        Assert.AreEqual(2, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+
+        var items = new List<int>();
+        foreach (var item in list)
+        {
+            items.Add(item);
+        }
+        CollectionAssert.AreEqual(expected, items);
+    }
+
+    [TestMethod]
+    public void TestInsertAndRemove()
+    {
+        var list = new UnsafeList<string>.N2();
+        list.Add("2");
+        list.InsertByRef(0, "1");
+        CollectionAssert.AreEqual(new[] { "1", "2" }, list.ToArray());
+        list.RemoveAt(0);
+        CollectionAssert.AreEqual(new[] { "2" }, list.ToArray());
+        list.Add("3");
+        Assert.AreEqual("3", list.RemoveLast());
+        Assert.AreEqual("2", list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N2();
+        list.Add(1);
+        list.Add(2);
+        list.Clear();
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(1));
+        CollectionAssert.AreEqual(new[] { 0, 0 }, list.ToArray());
+    }
+}
+
+[TestClass]
+public class UnsafeListTestsN4
+{
+    [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N4();
+        Assert.AreEqual(4, list.Capacity);
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i);
+        }
+        var expected = Enumerable.Range(0, 4).ToArray();
+        CollectionAssert.AreEqual(expected, list.ToArray());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(4));
+        Assert.AreEqual(4, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+
+        var items = new List<int>();
+        foreach (var item in list)
+        {
+            items.Add(item);
+        }
+        CollectionAssert.AreEqual(expected, items);
+    }
+
+    [TestMethod]
+    public void TestInsertAndRemove()
+    {
+        var list = new UnsafeList<string>.N4();
+        list.Add("2");
+        list.InsertByRef(0, "1");
+        CollectionAssert.AreEqual(new[] { "1", "2" }, list.ToArray());
+        list.RemoveAt(0);
+        CollectionAssert.AreEqual(new[] { "2" }, list.ToArray());
+        list.Add("3");
+        Assert.AreEqual("3", list.RemoveLast());
+        Assert.AreEqual("2", list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N4();
+        list.Add(1);
+        list.Add(2);
+        list.Clear();
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(1));
+        CollectionAssert.AreEqual(new[] { 0, 0 }, list.ToArray());
     }
 }

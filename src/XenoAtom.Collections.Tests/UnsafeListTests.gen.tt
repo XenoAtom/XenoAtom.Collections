@@ -279,6 +279,7 @@ public class UnsafeListTests<#=postFix#>
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -296,6 +297,7 @@ public class UnsafeListTests<#=postFix#>
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -313,6 +315,7 @@ public class UnsafeListTests<#=postFix#>
             Assert.AreEqual(list[index], item);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -331,6 +334,7 @@ public class UnsafeListTests<#=postFix#>
             Assert.AreEqual(list[index], enumerator.Current);
             index++;
         }
+        Assert.AreEqual(4, index);
     }
 
     [TestMethod]
@@ -856,6 +860,24 @@ public class UnsafeListTests<#=postFix#>
     }
 
     [TestMethod]
+    public void TestConstructorWithArrayOfDerivedType()
+    {
+        string[] array = ["1", "2"];
+        var list = new UnsafeList<object>(array);
+        list[0] = 3;
+        list.RemoveLast();
+        list.UnsafeGetOrCreate(1) = 4;
+        CollectionAssert.AreEqual(new object[] { 3, 4 }, list.ToArray());
+        CollectionAssert.AreEqual(new[] { "1", "2" }, array);
+
+        // An array of the same type is not copied
+        object[] array2 = ["1", "2"];
+        list = new UnsafeList<object>(array2);
+        list[0] = 3;
+        Assert.AreEqual(3, array2[0]);
+    }
+
+    [TestMethod]
     public void TestUnsafeGetBatch()
     {
         var list = new <#=arrayType#>();
@@ -922,6 +944,64 @@ public class UnsafeListTests<#=postFix#>
     private struct IntComparerByRef : IComparerByRef<int>
     {
         public bool LessThan(in int left, in int right) => left.CompareTo(right) < 0;
+    }
+}
+<#}#>
+<# foreach(var i in new int[] {2, 4}) { #>
+
+[TestClass]
+public class UnsafeListTestsN<#=i#>
+{
+    [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N<#=i#>();
+        Assert.AreEqual(<#=i#>, list.Capacity);
+        for (int i = 0; i < <#=i#>; i++)
+        {
+            list.Add(i);
+        }
+        var expected = Enumerable.Range(0, <#=i#>).ToArray();
+        CollectionAssert.AreEqual(expected, list.ToArray());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(<#=i#>));
+        Assert.AreEqual(<#=i#>, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+
+        var items = new List<int>();
+        foreach (var item in list)
+        {
+            items.Add(item);
+        }
+        CollectionAssert.AreEqual(expected, items);
+    }
+
+    [TestMethod]
+    public void TestInsertAndRemove()
+    {
+        var list = new UnsafeList<string>.N<#=i#>();
+        list.Add("2");
+        list.InsertByRef(0, "1");
+        CollectionAssert.AreEqual(new[] { "1", "2" }, list.ToArray());
+        list.RemoveAt(0);
+        CollectionAssert.AreEqual(new[] { "2" }, list.ToArray());
+        list.Add("3");
+        Assert.AreEqual("3", list.RemoveLast());
+        Assert.AreEqual("2", list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N<#=i#>();
+        list.Add(1);
+        list.Add(2);
+        list.Clear();
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(1));
+        CollectionAssert.AreEqual(new[] { 0, 0 }, list.ToArray());
     }
 }
 <#}#>

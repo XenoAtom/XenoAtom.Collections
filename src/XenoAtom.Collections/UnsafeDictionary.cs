@@ -14,6 +14,9 @@ namespace XenoAtom.Collections;
 /// <summary>
 /// Implements a dictionary requiring the key to be <see cref="IEquatable{T}"/> for fast lookup.
 /// </summary>
+/// <remarks>
+/// This is a mutable struct: a copy shares the same storage. After a copy, only one of them can be used, otherwise the storage is corrupted and a lookup might never end.
+/// </remarks>
 /// <typeparam name="TKey">The type of the key.</typeparam>
 /// <typeparam name="TValue">The type of the value.</typeparam>
 [DebuggerTypeProxy(typeof(UnsafeDictionary<,>.IDictionaryDebugView))]
@@ -119,14 +122,14 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     public int Count => _count - _freeCount;
 
     /// <summary>
-    /// Gets the keys of the dictionary at the time of this call.
+    /// Gets the keys of the dictionary. The collection must not be used after the dictionary is modified.
     /// </summary>
     public KeyCollection Keys => new (this);
 
     ICollection<TKey> IDictionary<TKey, TValue>.Keys => Keys;
 
     /// <summary>
-    /// Gets the values of the dictionary at the time of this call.
+    /// Gets the values of the dictionary. The collection must not be used after the dictionary is modified.
     /// </summary>
     public ValueCollection Values => new (this);
 
@@ -179,7 +182,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// </summary>
     /// <param name="key">The key to find.</param>
     /// <param name="exists"><c>true</c> if the dictionary contains the key.</param>
-    /// <returns>A reference to the value, or a null reference (see <see cref="Unsafe.IsNullRef{T}(ref readonly T)"/>) if the dictionary does not contain the key. It must not be used after an item is added or removed.</returns>
+    /// <returns>A reference to the value, or a null reference (see <see cref="Unsafe.IsNullRef{T}(ref readonly T)"/>) if the dictionary does not contain the key. It must not be used after an item is added or removed, or after the capacity changes.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     public ref TValue GetValueRefOrNullRef(TKey key, out bool exists)
     {
@@ -193,7 +196,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// </summary>
     /// <param name="key">The key to find or to add.</param>
     /// <param name="exists"><c>true</c> if the dictionary already contained the key.</param>
-    /// <returns>A reference to the value. It must not be used after an item is added or removed.</returns>
+    /// <returns>A reference to the value. It must not be used after an item is added or removed, or after the capacity changes.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     public ref TValue GetValueRefOrAddDefault(TKey key, out bool exists)
     {
@@ -407,7 +410,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// <summary>
     /// Gets an enumerator of the items.
     /// </summary>
-    /// <returns>An enumerator of the items at the time of this call.</returns>
+    /// <returns>An enumerator of the items. The dictionary must not be modified while it is used.</returns>
     public Enumerator GetEnumerator() => new Enumerator(this, Enumerator.KeyValuePair);
 
     IEnumerator<KeyValuePair<TKey, TValue>> IEnumerable<KeyValuePair<TKey, TValue>>.GetEnumerator() =>

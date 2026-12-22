@@ -43,7 +43,7 @@ public class FastSortTests
         static void AssertSort(Item[] data, Item[] copy)
         {
             var span = data.AsSpan();
-            span.Sort(new ItemComparer());
+            span.SortByRef(new ItemComparer());
             var result1 = span.ToArray();
 
             copy.AsSpan().CopyTo(data);
@@ -58,7 +58,9 @@ public class FastSortTests
                 }
             }
 
-            CollectionAssert.AreEqual(result1, result2);
+            // The sorts are not stable: the items with the same priority can be in a different order
+            CollectionAssert.AreEqual(result2.Select(item => item.Priority1).ToArray(), result1.Select(item => item.Priority1).ToArray());
+            CollectionAssert.AreEqual(result2.OrderBy(item => item.Index).ToArray(), result1.OrderBy(item => item.Index).ToArray());
         }
     }
 

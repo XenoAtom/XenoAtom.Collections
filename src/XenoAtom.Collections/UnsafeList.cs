@@ -51,9 +51,16 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     /// <summary>
     /// Creates a list that uses the specified array, which is not copied.
     /// </summary>
-    /// <param name="items">The array of items. All its items are part of the list.</param>
+    /// <param name="items">The array of items. All its items are part of the list. An array of a derived type (e.g a <c>string[]</c> for a list of <c>object</c>) is copied, as it can't contain all the items of type <typeparamref name="T"/>.</param>
     public UnsafeList(T[] items)
     {
+        // The items are written without the type check of the arrays, so the array must be exactly a T[]
+        if (!typeof(T).IsValueType && items.GetType() != typeof(T[]))
+        {
+            var copy = new T[items.Length];
+            Array.Copy(items, copy, items.Length);
+            items = copy;
+        }
         _items = items;
         _count = items.Length;
     }
@@ -522,6 +529,10 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     public T Pop() => RemoveAtAndGet(_count - 1);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The items added by this method can contain old values. The caller must guarantee that the counts are not negative and that their sum with <see cref="Count"/> is not greater than <see cref="Array.MaxLength"/>.
+    /// The returned reference must not be used after the list has grown.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ref T UnsafeGetBatch(int additionalCount, int marginCount)
     {
@@ -580,7 +591,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     /// <summary>
     /// Gets an enumerator of the items.
     /// </summary>
-    /// <returns>An enumerator of the items at the time of this call.</returns>
+    /// <returns>An enumerator of the items. The list must not be modified while it is used.</returns>
     public Enumerator GetEnumerator() => new(this);
 
     IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();

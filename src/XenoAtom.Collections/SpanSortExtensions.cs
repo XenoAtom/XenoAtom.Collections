@@ -20,7 +20,7 @@ public static class SpanSortExtensions
     internal const int IntrosortSizeThreshold = 16;
 
     /// <summary>
-    /// Sorts an array with a comparer that takes the items by reference. The sort is not stable.
+    /// Sorts an array with a comparer that takes the items by reference. The sort is not stable. The items are undefined if the comparer throws an exception.
     /// </summary>
     /// <typeparam name="T">The type of an item.</typeparam>
     /// <typeparam name="TComparer">The type of the comparer.</typeparam>
@@ -33,7 +33,7 @@ public static class SpanSortExtensions
     }
 
     /// <summary>
-    /// Sorts a span with a comparer that takes the items by reference. The sort is not stable.
+    /// Sorts a span with a comparer that takes the items by reference. The sort is not stable. The items are undefined if the comparer throws an exception.
     /// </summary>
     /// <typeparam name="T">The type of an item.</typeparam>
     /// <typeparam name="TComparer">The type of the comparer.</typeparam>

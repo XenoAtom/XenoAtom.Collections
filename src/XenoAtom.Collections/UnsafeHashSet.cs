@@ -12,6 +12,10 @@ namespace XenoAtom.Collections;
 /// <summary>
 /// Implements a HashSet requiring the element to implement <see cref="IEquatable{T}"/> for fast lookup.
 /// </summary>
+/// <remarks>
+/// This is a mutable struct: a copy shares the same storage. After a copy, only one of them can be used, otherwise the storage is corrupted and a lookup might never end.
+/// The elements must not be null.
+/// </remarks>
 /// <typeparam name="T">The type of the element.</typeparam>
 [DebuggerTypeProxy(typeof(UnsafeHashSet<>.DebugHashSetView))]
 [DebuggerDisplay("Count = {Count}")]
@@ -192,7 +196,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// <summary>
     /// Gets an enumerator of the items.
     /// </summary>
-    /// <returns>An enumerator of the items at the time of this call.</returns>
+    /// <returns>An enumerator of the items. The set must not be modified while it is used.</returns>
     public readonly Enumerator GetEnumerator() => new Enumerator(this);
 
     readonly IEnumerator<T> IEnumerable<T>.GetEnumerator() =>
