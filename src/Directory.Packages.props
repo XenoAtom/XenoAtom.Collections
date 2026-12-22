@@ -4,7 +4,8 @@
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- 0.15.8 does not run the benchmarks on .NET 11 -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <PackageVersion Include="MSTest" Version="4.5.3" />
     <!-- Replaces the vulnerable version that MSTest brings to the net8.0 tests -->

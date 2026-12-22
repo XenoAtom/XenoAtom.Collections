@@ -24,10 +24,17 @@ public class BenchSort
     [Params(3, 8, 16, 256)]
     public int ParamSize { get; set; }
 
+    [Params(false, true)]
+    public bool Random { get; set; }
+
     [GlobalSetup]
     public void Setup()
     {
         _data = Enumerable.Range(0, ParamSize).Select(i => new Item(1024.0f - i, i)).ToArray();
+        if (Random)
+        {
+            new Random(0).Shuffle(_data);
+        }
         _copy = _data.ToArray();
     }
 

@@ -9,11 +9,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BenchmarkDotNet"/>
+    <PackageReference Include="BenchmarkDotNet" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!--
+    Set the environment variable BENCH_COLLECTIONS_VERSION to a published version (e.g 1.2.0) to run the same benchmarks on the package.
+    It is an environment variable so that it reaches the projects that BenchmarkDotNet builds.
+  -->
+  <ItemGroup Condition="'$(BENCH_COLLECTIONS_VERSION)' == ''">
     <ProjectReference Include="..\XenoAtom.Collections\XenoAtom.Collections.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BENCH_COLLECTIONS_VERSION)' != ''">
+    <PackageReference Include="XenoAtom.Collections" VersionOverride="$(BENCH_COLLECTIONS_VERSION)" />
   </ItemGroup>
 
 </Project>
