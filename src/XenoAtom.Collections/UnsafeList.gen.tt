@@ -24,7 +24,9 @@ partial struct UnsafeList<T>
     [ExcludeFromCodeCoverage]
     public struct N<#= i #> : IEnumerable<T>
     {
+#pragma warning disable CS0649 // The items are only assigned by reference
         private <#= array #> _items;
+#pragma warning restore CS0649
         private int _count;
 
         public readonly int Capacity => <#= i #>;
@@ -143,8 +145,7 @@ partial struct UnsafeList<T>
 
             if (index < count)
             {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
+                MoveItems(index, index + 1, count - (int)index);
             }
             UnsafeGetRefAt(index) = item;
             _count = count + 1;
@@ -196,37 +197,39 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            _count--;
-            if (index < _count)
+            var count = _count;
+            if ((nuint)index >= (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            count--;
+            if (index < count)
             {
-                var span =((Span<T>)_items);
-                span.Slice((int)(index + 1), (int)(_count - index)).CopyTo(span.Slice((int)index));
+                MoveItems(index + 1, index, count - (int)index);
             }
 
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                UnsafeGetRefAt(_count) = default!;
+                UnsafeGetRefAt(count) = default!;
             }
+            _count = count;
         }
     
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            _count--;
+            var count = _count;
+            if ((nuint)index >= (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            count--;
 
             // previous children
             var item = UnsafeGetRefAt(index);
-            if (index < _count)
+            if (index < count)
             {
-                var span = ((Span<T>)_items);
-                span.Slice((int)(index + 1), (int)(_count - index)).CopyTo(span.Slice((int)index));
+                MoveItems(index + 1, index, count - (int)index);
             }
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                UnsafeGetRefAt(_count) = default!;
+                UnsafeGetRefAt(count) = default!;
             }
+            _count = count;
             return item;
         }
 
@@ -273,6 +276,10 @@ partial struct UnsafeList<T>
 
         public T Pop() => RemoveAtAndGet(_count - 1);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
+            => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
+
         public EnumeratorN<#= i #> GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
@@ -304,10 +311,11 @@ partial struct UnsafeList<T>
 
             public bool MoveNext()
             {
-                if (_index < _list._count)
+                var index = _index;
+                if (index < _list._count)
                 {
-                    _current = _list[_index];
-                    _index++;
+                    _index = index + 1;
+                    _current = _list.UnsafeGetRefAt(index); // Not the indexer: it is not readonly and would copy the list for each item
                     return true;
                 }
                 return MoveNextRare();

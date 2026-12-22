@@ -183,7 +183,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         else
         {
             // These slots can contain old values: Clear and RemoveAt don't clear the types without references
-            items.AsSpan(count, (int)newCount - count).Clear();
+            MemoryMarshal.CreateSpan(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(items), count), (int)newCount - count).Clear();
         }
 
         _count = (int)newCount;
@@ -202,7 +202,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         }
         else
         {
-            ResizeAndAdd(item);
+            ResizeAndAdd(item); // By value: a reference would force the item of the caller to live in memory, also when there is room for it
         }
     }
 
@@ -219,7 +219,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         }
         if (index < count)
         {
-            Array.Copy(items, index, items, index + 1, count - index);
+            MoveItems(items, index, index + 1, count - (int)index);
         }
         Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(items), index) = item;
         _count++;
@@ -267,7 +267,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
 
         if (index < count)
         {
-            Array.Copy(items, index + 1, items, index, count - index);
+            MoveItems(items, index + 1, index, count - (int)index);
         }
 
         if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
@@ -292,7 +292,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
 
         if (index < count)
         {
-            Array.Copy(items, index + 1, items, index, count - index);
+            MoveItems(items, index + 1, index, count - (int)index);
         }
 
         if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
@@ -383,10 +383,18 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         var destinationArray = new T[num];
         if (_count > 0)
         {
-            Array.Copy(items, 0, destinationArray, 0, _count);
+            MemoryMarshal.CreateReadOnlySpan(ref MemoryMarshal.GetArrayDataReference(items), _count).CopyTo(destinationArray);
         }
         _items  = items = destinationArray;
         return items;
+    }
+
+    // Faster than Array.Copy, which has to check the arrays and their types
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void MoveItems(T[] items, nint sourceIndex, nint destinationIndex, int count)
+    {
+        ref var first = ref MemoryMarshal.GetArrayDataReference(items);
+        MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref first, sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref Unsafe.Add(ref first, destinationIndex), count));
     }
 
     public Enumerator GetEnumerator() => new(this);

@@ -770,7 +770,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     private ref int GetBucket(uint hashCode)
     {
         int[] buckets = _buckets!;
-        return ref buckets[(uint)hashCode % buckets.Length];
+        return ref buckets[hashCode % (uint)buckets.Length]; // With a signed length, this would be a slower 64-bit division
     }
 
     private struct Entry

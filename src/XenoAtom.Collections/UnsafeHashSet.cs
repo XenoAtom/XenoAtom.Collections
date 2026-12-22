@@ -95,7 +95,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
             int hashCode = item!.GetHashCode();
             int i = GetBucketRef(hashCode) - 1; // Value in _buckets is 1-based
-            while (i >= 0)
+            while ((uint)i < (uint)entries.Length) // Same as i >= 0, but removes the range check of the array access
             {
                 ref Entry entry = ref entries[i];
                 if (entry.HashCode == hashCode && EqualityComparer<T>.Default.Equals(entry.Value, item))
@@ -437,7 +437,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
         int i = bucket - 1; // Value in _buckets is 1-based
 
         // ValueType: Devirtualize with EqualityComparer<TValue>.Default intrinsic
-        while (i >= 0)
+        while ((uint)i < (uint)entries.Length) // Same as i >= 0, but removes the range check of the array access
         {
             ref Entry entry = ref entries[i];
             if (entry.HashCode == hashCode && entry.Value.Equals(value))
