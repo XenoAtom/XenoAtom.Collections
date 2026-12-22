@@ -84,7 +84,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -98,17 +98,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -118,7 +116,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -133,7 +131,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -146,20 +144,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -204,7 +189,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -221,7 +206,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -243,10 +228,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -257,7 +243,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -432,7 +418,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -446,17 +432,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -466,7 +450,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -481,7 +465,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -494,20 +478,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -552,7 +523,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -569,7 +540,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -591,10 +562,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -605,7 +577,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -780,7 +752,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -794,17 +766,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -814,7 +784,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -829,7 +799,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -842,20 +812,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -900,7 +857,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -917,7 +874,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -939,10 +896,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -953,7 +911,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -1128,7 +1086,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -1142,17 +1100,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -1162,7 +1118,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -1177,7 +1133,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -1190,20 +1146,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -1248,7 +1191,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -1265,7 +1208,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -1287,10 +1230,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -1301,7 +1245,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -1476,7 +1420,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -1490,17 +1434,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -1510,7 +1452,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -1525,7 +1467,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -1538,20 +1480,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -1596,7 +1525,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -1613,7 +1542,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -1635,10 +1564,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -1649,7 +1579,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -1824,7 +1754,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -1838,17 +1768,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -1858,7 +1786,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -1873,7 +1801,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -1886,20 +1814,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -1944,7 +1859,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -1961,7 +1876,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -1983,10 +1898,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -1997,7 +1913,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -2172,7 +2088,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -2186,17 +2102,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -2206,7 +2120,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -2221,7 +2135,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -2234,20 +2148,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -2292,7 +2193,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -2309,7 +2210,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -2331,10 +2232,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -2345,7 +2247,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -2520,7 +2422,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -2534,17 +2436,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -2554,7 +2454,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -2569,7 +2469,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -2582,20 +2482,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -2640,7 +2527,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -2657,7 +2544,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -2679,10 +2566,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -2693,7 +2581,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -2868,7 +2756,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -2882,17 +2770,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -2902,7 +2788,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -2917,7 +2803,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -2930,20 +2816,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -2988,7 +2861,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -3005,7 +2878,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -3027,10 +2900,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -3041,7 +2915,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }
@@ -3216,7 +3090,7 @@ partial struct UnsafeList<T>
         public void Add(T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -3230,17 +3104,15 @@ partial struct UnsafeList<T>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
-            if ((uint)index >= (uint)_count)
+            var count = _count;
+            if ((nuint)index >= (uint)count)
             {
-                var newCount = index + 1;
-                if ((uint)newCount <= (uint)Capacity)
-                {
-                    _count = (int)newCount;
-                }
-                else
-                {
-                    ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-                }
+                if ((nuint)index >= (uint)Capacity) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+                // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+                var newCount = (int)index + 1;
+                MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(count), newCount - count).Clear();
+                _count = newCount;
             }
 
             return ref UnsafeGetRefAt(index);
@@ -3250,7 +3122,7 @@ partial struct UnsafeList<T>
         public void AddByRef(in T item)
         {
             var count = _count;
-            if ((uint)count <= (uint)Capacity)
+            if ((uint)count < (uint)Capacity)
             {
                 _count = count + 1;
                 UnsafeGetRefAt(count) = item;
@@ -3265,7 +3137,7 @@ partial struct UnsafeList<T>
         public void Insert(nint index, T item)
         {
             var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
 
             if (index < count)
@@ -3278,20 +3150,7 @@ partial struct UnsafeList<T>
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void InsertByRef(nint index, in T item)
-        {
-            var count = _count;
-            if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-            if ((uint)count == Capacity) ThrowHelper.ThrowListFullInvalidOperationException();
-
-            if (index < count)
-            {
-                var span = AsSpan();
-                span.Slice((int)index, (int)(count - index)).CopyTo(((Span<T>)_items).Slice((int)(index + 1)));
-            }
-            UnsafeGetRefAt(index) = item;
-            _count = count + 1;
-        }
+        public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
         public bool Remove(T element)
         {
@@ -3336,7 +3195,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
             if (index < _count)
             {
@@ -3353,7 +3212,7 @@ partial struct UnsafeList<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
             _count--;
 
             // previous children
@@ -3375,10 +3234,11 @@ partial struct UnsafeList<T>
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
             _count--;
-            ref var removed = ref UnsafeGetRefAt(_count);
+            ref var last = ref UnsafeGetRefAt(_count);
+            var removed = last;
             if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             {
-                removed = default!;
+                last = default!;
             }
             return removed;
         }
@@ -3389,7 +3249,7 @@ partial struct UnsafeList<T>
             [UnscopedRef]
             get
             {
-                if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+                if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
                 return ref UnsafeGetRefAt(index);
             }
         }

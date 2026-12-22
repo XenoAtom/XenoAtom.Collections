@@ -23,7 +23,9 @@ namespace XenoAtom.Collections;
 /// </summary>
 /// <typeparam name="T">Type of an item</typeparam>
 [DebuggerTypeProxy(typeof(UnsafeList<>.DebugListView)), DebuggerDisplay("Count = {_count}")]
+#pragma warning disable CS0618 // IUnsafeListBatch<T> is obsolete, but removing it from this type would break its users
 public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
+#pragma warning restore CS0618
 {
     private const int DefaultCapacity = 4;
     private T[] _items;
@@ -154,16 +156,37 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         _count = count + 1;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ref T UnsafeGetOrCreate(nint index)
     {
-        var items = _items;
-        if (index >= _count)
+        if ((nuint)index < (uint)_count)
         {
-            var newCount = index + 1;
-            items = EnsureCapacity(newCount);
-            _count = (int)newCount;
+            return ref UnsafeGetRefAt(index);
         }
 
+        return ref CreateAt(index);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private ref T CreateAt(nint index)
+    {
+        if ((nuint)index >= (nuint)Array.MaxLength) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+
+        var count = _count;
+        var items = _items;
+        var newCount = index + 1;
+        if (newCount > items.Length)
+        {
+            // The slots after count are already cleared in the new array
+            items = EnsureCapacity(newCount);
+        }
+        else
+        {
+            // These slots can contain old values: Clear and RemoveAt don't clear the types without references
+            items.AsSpan(count, (int)newCount - count).Clear();
+        }
+
+        _count = (int)newCount;
         return ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(items), index);
     }
 
@@ -187,7 +210,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     public void Insert(nint index, T item)
     {
         var count = _count;
-        if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+        if ((nuint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
 
         var items = _items;
         if (count == items.Length)
@@ -203,23 +226,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void InsertByRef(nint index, in T item)
-    {
-        var count = _count;
-        if ((uint)index > (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
-
-        var items = _items;
-        if (count == items.Length)
-        {
-            items = EnsureCapacity(count + 1);
-        }
-        if (index < count)
-        {
-            Array.Copy(items, index, items, index + 1, count - index);
-        }
-        Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(items), index) = item;
-        _count++;
-    }
+    public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
     public bool Remove(T element)
     {
@@ -253,7 +260,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     {
         var count = _count;
 
-        if ((uint)index >= (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+        if ((nuint)index >= (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
 
         count--;
         var items = _items;
@@ -276,7 +283,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     {
         var count = _count;
 
-        if ((uint)index >= (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
+        if ((nuint)index >= (uint)count) ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.index);
 
         count--;
         var items = _items;
@@ -302,10 +309,11 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
 
         _count--;
-        ref var removed = ref UnsafeGetRefAt(_count);
+        ref var last = ref UnsafeGetRefAt(_count);
+        var removed = last;
         if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
-            removed = default!;
+            last = default!;
         }
         return removed;
     }
@@ -315,7 +323,7 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if ((uint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
+            if ((nuint)index >= (uint)_count) ThrowHelper.ThrowIndexOutOfRangeException(index);
             return ref UnsafeGetRefAt(index);
         }
     }
@@ -363,7 +371,11 @@ public partial struct UnsafeList<T> : IEnumerable<T>, IUnsafeListBatch<T>
     {
         var items = _items;
         Debug.Assert(min > items.Length);
-        nint num = (items.Length == 0) ? DefaultCapacity : items.Length << 1;
+        nint num = (items.Length == 0) ? DefaultCapacity : 2 * (nint)items.Length;
+        if ((nuint)num > (nuint)Array.MaxLength)
+        {
+            num = Array.MaxLength;
+        }
         if (num < min)
         {
             num = min;

@@ -3,6 +3,7 @@
 // See license.txt file in the project root for full license information.
 
 using System.Collections;
+using System.Runtime.CompilerServices;
 
 namespace XenoAtom.Collections.Tests;
 
@@ -499,19 +500,19 @@ public class UnsafeListTests
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -526,19 +527,19 @@ public class UnsafeListTests
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -618,6 +619,114 @@ public class UnsafeListTests
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestUnsafeGetOrCreateCapacity()
+    {
+        var list = new UnsafeList<int>(16);
+        ref var first = ref list.UnsafeFirstRef;
+        for (int i = 0; i < 16; i++)
+        {
+            list.UnsafeGetOrCreate(i) = i;
+        }
+        Assert.AreEqual(16, list.Capacity);
+        Assert.IsTrue(Unsafe.AreSame(ref first, ref list.UnsafeFirstRef));
+
+        // The growth is amortized
+        for (int i = 16; i < 1000; i++)
+        {
+            list.UnsafeGetOrCreate(i) = i;
+        }
+        Assert.AreEqual(1024, list.Capacity);
+        CollectionAssert.AreEqual(Enumerable.Range(0, 1000).ToArray(), list.ToArray());
+
+        list.UnsafeGetOrCreate(4999) = 1;
+        Assert.AreEqual(5000, list.Count);
+        Assert.AreEqual(5000, list.Capacity);
+        Assert.AreEqual(999, list[999]);
+        Assert.AreEqual(1 + 3999, list.AsSpan().Count(0)); // The first item and the skipped ones
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -1268,19 +1377,19 @@ public class UnsafeListTestsN8
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -1295,19 +1404,19 @@ public class UnsafeListTestsN8
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -1377,6 +1486,106 @@ public class UnsafeListTestsN8
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N8();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N8();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N8() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N8() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N8() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N8();
+        for (int i = 0; i < 8; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(8));
+        Assert.AreEqual(8, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -2002,19 +2211,19 @@ public class UnsafeListTestsN16
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -2029,19 +2238,19 @@ public class UnsafeListTestsN16
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -2111,6 +2320,106 @@ public class UnsafeListTestsN16
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N16();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N16();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N16() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N16() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N16() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N16();
+        for (int i = 0; i < 16; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(16));
+        Assert.AreEqual(16, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -2736,19 +3045,19 @@ public class UnsafeListTestsN32
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -2763,19 +3072,19 @@ public class UnsafeListTestsN32
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -2845,6 +3154,106 @@ public class UnsafeListTestsN32
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N32();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N32();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N32() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N32() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N32() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N32();
+        for (int i = 0; i < 32; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(32));
+        Assert.AreEqual(32, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -3470,19 +3879,19 @@ public class UnsafeListTestsN64
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -3497,19 +3906,19 @@ public class UnsafeListTestsN64
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -3579,6 +3988,106 @@ public class UnsafeListTestsN64
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N64();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N64();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N64() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N64() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N64() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N64();
+        for (int i = 0; i < 64; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(64));
+        Assert.AreEqual(64, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -4204,19 +4713,19 @@ public class UnsafeListTestsN128
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -4231,19 +4740,19 @@ public class UnsafeListTestsN128
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -4313,6 +4822,106 @@ public class UnsafeListTestsN128
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N128();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N128();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N128() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N128() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N128() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N128();
+        for (int i = 0; i < 128; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(128));
+        Assert.AreEqual(128, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -4938,19 +5547,19 @@ public class UnsafeListTestsN256
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -4965,19 +5574,19 @@ public class UnsafeListTestsN256
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -5047,6 +5656,106 @@ public class UnsafeListTestsN256
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N256();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N256();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N256() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N256() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N256() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N256();
+        for (int i = 0; i < 256; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(256));
+        Assert.AreEqual(256, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -5672,19 +6381,19 @@ public class UnsafeListTestsN512
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -5699,19 +6408,19 @@ public class UnsafeListTestsN512
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -5781,6 +6490,106 @@ public class UnsafeListTestsN512
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N512();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N512();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N512() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N512() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N512() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N512();
+        for (int i = 0; i < 512; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(512));
+        Assert.AreEqual(512, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
@@ -6406,19 +7215,19 @@ public class UnsafeListTestsN1024
             4
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual(4, list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
         Assert.AreEqual(3, list[2]);
-        list.RemoveLast();
+        Assert.AreEqual(3, list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual(1, list[0]);
         Assert.AreEqual(2, list[1]);
-        list.RemoveLast();
+        Assert.AreEqual(2, list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual(1, list[0]);
-        list.RemoveLast();
+        Assert.AreEqual(1, list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -6433,19 +7242,19 @@ public class UnsafeListTestsN1024
             "4"
         };
         Assert.AreEqual(4, list.Count);
-        list.RemoveLast();
+        Assert.AreEqual("4", list.RemoveLast());
         Assert.AreEqual(3, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
         Assert.AreEqual("3", list[2]);
-        list.RemoveLast();
+        Assert.AreEqual("3", list.RemoveLast());
         Assert.AreEqual(2, list.Count);
         Assert.AreEqual("1", list[0]);
         Assert.AreEqual("2", list[1]);
-        list.RemoveLast();
+        Assert.AreEqual("2", list.RemoveLast());
         Assert.AreEqual(1, list.Count);
         Assert.AreEqual("1", list[0]);
-        list.RemoveLast();
+        Assert.AreEqual("1", list.RemoveLast());
         Assert.AreEqual(0, list.Count);
     }
 
@@ -6515,6 +7324,106 @@ public class UnsafeListTestsN1024
         Assert.AreEqual(4, list[3]);
     }
 
+    [TestMethod]
+    public void TestRemoveLastStructWithReference()
+    {
+        var list = new UnsafeList<KeyValuePair<int, string>>.N1024();
+        list.Add(new(1, "1"));
+        list.Add(new(2, "2"));
+        Assert.AreEqual(new KeyValuePair<int, string>(2, "2"), list.RemoveLast());
+        Assert.AreEqual(new KeyValuePair<int, string>(1, "1"), list.RemoveLast());
+        Assert.AreEqual(0, list.Count);
+        // The removed slots don't keep the objects alive
+        Assert.AreEqual(default, list.UnsafeGetRefAt(0));
+        Assert.AreEqual(default, list.UnsafeGetRefAt(1));
+    }
+
+    [TestMethod]
+    public void TestAddAliasedItem()
+    {
+        var list = new UnsafeList<int>.N1024();
+        for (int i = 0; i < 4; i++)
+        {
+            list.Add(i + 1);
+        }
+        // The list without a fixed capacity is full and has to grow
+        list.AddByRef(list[1]);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 2 }, list.ToArray());
+        // It has room and has to move the item to insert
+        list.InsertByRef(0, list[3]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 3, 4, 2 }, list.ToArray());
+        list.InsertByRef(2, list[5]);
+        CollectionAssert.AreEqual(new[] { 4, 1, 2, 2, 3, 4, 2 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestIndexLargerThan32Bits()
+    {
+        if (!Environment.Is64BitProcess) Assert.Inconclusive("Requires a 64-bit process");
+
+        // The lower 32 bits of these indices are a valid index
+        var list = new UnsafeList<int>.N1024() { 1, 2, 3 };
+        foreach (var index in new long[] { 1L << 32, -1L << 32, (1L << 32) + 1 }.Select(value => unchecked((nint)value)))
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[index]);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(index));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(index, 1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(index));
+        }
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list.ToArray());
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefault()
+    {
+        var list = new UnsafeList<int>.N1024() { 1, 2, 3, 4 };
+        list.Clear();
+        list.Add(5);
+        list.UnsafeGetOrCreate(3);
+        CollectionAssert.AreEqual(new[] { 5, 0, 0, 0 }, list.ToArray());
+
+        list.RemoveAt(0);
+        list.UnsafeGetRefAt(3) = 6;
+        Assert.AreEqual(0, list.UnsafeGetOrCreate(3));
+
+        // An existing item is not modified
+        list[1] = 7;
+        Assert.AreEqual(7, list.UnsafeGetOrCreate(1));
+        Assert.AreEqual(4, list.Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(-1));
+    }
+
+    [TestMethod]
+    public void TestUnsafeGetOrCreateSkippedSlotsAreDefaultWithString()
+    {
+        var list = new UnsafeList<string>.N1024() { "1", "2", "3", "4" };
+        // Doesn't clear the removed items
+        list.UnsafeSetCount(1);
+        Assert.IsNull(list.UnsafeGetOrCreate(3));
+        CollectionAssert.AreEqual(new[] { "1", null, null, null }, list.ToArray());
+    }
+
+        [TestMethod]
+    public void TestFull()
+    {
+        var list = new UnsafeList<int>.N1024();
+        for (int i = 0; i < 1024; i++)
+        {
+            list.Add(i);
+        }
+        var expected = list.ToArray();
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Add(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.AddByRef(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Push(-1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Insert(0, -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.InsertByRef(0, -1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.UnsafeGetOrCreate(1024));
+        Assert.AreEqual(1024, list.Count);
+        CollectionAssert.AreEqual(expected, list.ToArray());
+    }
+    
     [TestMethod]
     public void TestUnsafeSetCount()
     {
