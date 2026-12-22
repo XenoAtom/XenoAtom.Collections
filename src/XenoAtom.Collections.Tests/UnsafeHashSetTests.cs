@@ -183,6 +183,38 @@ public class UnsafeHashSetTests
     }
 
     [TestMethod]
+    public void TestRemoveWhereWithPredicateThatChangesTheSet()
+    {
+        var set = new UnsafeHashSet<int>();
+        for (int i = 0; i < 3; i++) set.Add(i);
+
+        // Grows the storage
+        Assert.AreEqual(1, set.RemoveWhere(item =>
+        {
+            for (int i = 3; i < 100; i++) set.Add(i);
+            return item == 1;
+        }));
+        Assert.AreEqual(99, set.Count);
+        Assert.IsFalse(set.Contains(1));
+
+        // Reduces the storage
+        set.RemoveWhere(item =>
+        {
+            for (int i = 10; i < 100; i++) set.Remove(i);
+            set.TrimExcess();
+            return false;
+        });
+        Assert.AreEqual(9, set.Count);
+
+        Assert.AreEqual(0, set.RemoveWhere(item =>
+        {
+            set.Clear();
+            return true;
+        }));
+        Assert.AreEqual(0, set.Count);
+    }
+
+    [TestMethod]
     public void TestSameAsHashSetWithInt() => CheckSameAsHashSet(i => i * 7919 - 1000);
 
     [TestMethod]

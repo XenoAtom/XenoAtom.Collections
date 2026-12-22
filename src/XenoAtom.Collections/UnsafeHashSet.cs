@@ -317,6 +317,9 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     }
 
     /// <summary>Removes all elements that match the conditions defined by the specified predicate from a <see cref="UnsafeHashSet{T}"/> collection.</summary>
+    /// <param name="match">The predicate, which returns <c>true</c> for the elements to remove. If it changes the set, the elements that it adds or moves might not be tested.</param>
+    /// <returns>The number of elements that were removed.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="match"/> is null.</exception>
     public int RemoveWhere(Predicate<T> match)
     {
         if (match == null)
@@ -324,11 +327,10 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
             ThrowHelper.ThrowArgumentNullException(ExceptionArgument.match);
         }
 
-        Entry[]? entries = _entries;
         int numRemoved = 0;
         for (int i = 0; i < _count; i++)
         {
-            ref Entry entry = ref entries![i];
+            ref Entry entry = ref _entries![i]; // Not cached: the predicate can replace the storage
             if (entry.Next >= -1)
             {
                 // Cache value in case delegate removes it
