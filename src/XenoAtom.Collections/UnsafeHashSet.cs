@@ -228,6 +228,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// <param name="item">The element to add to the set.</param>
     /// <returns>true if the element is added to the <see cref="UnsafeHashSet{T}"/> object; false if the element is already present.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="item"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">If the element is new and the set has reached its maximum capacity.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Add(T item) => AddIfNotPresent(item);
 
@@ -318,7 +319,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
     /// <summary>Removes all elements that match the conditions defined by the specified predicate from a <see cref="UnsafeHashSet{T}"/> collection.</summary>
     /// <param name="match">The predicate, which returns <c>true</c> for the elements to remove. If it changes the set, the elements that it adds or moves might not be tested.</param>
-    /// <returns>The number of elements that were removed.</returns>
+    /// <returns>The number of elements that this method removed, without the ones that the predicate removed itself.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="match"/> is null.</exception>
     public int RemoveWhere(Predicate<T> match)
     {

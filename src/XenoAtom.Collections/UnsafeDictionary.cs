@@ -142,6 +142,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// <returns>The value of the key.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     /// <exception cref="KeyNotFoundException">If the dictionary does not contain the key to get.</exception>
+    /// <exception cref="InvalidOperationException">If the key is new and the dictionary has reached its maximum capacity.</exception>
     public TValue this[TKey key]
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -170,6 +171,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// <param name="value">The value of the key.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     /// <exception cref="ArgumentException">If the dictionary already contains the key.</exception>
+    /// <exception cref="InvalidOperationException">If the key is new and the dictionary has reached its maximum capacity.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(TKey key, TValue value)
     {
@@ -198,6 +200,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// <param name="exists"><c>true</c> if the dictionary already contained the key.</param>
     /// <returns>A reference to the value. It must not be used after an item is added or removed, or after the capacity changes.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">If the key is new and the dictionary has reached its maximum capacity.</exception>
     public ref TValue GetValueRefOrAddDefault(TKey key, out bool exists)
     {
         // NOTE: this method is mirrored in CollectionsMarshal.GetValueRefOrAddDefault below.
@@ -765,6 +768,7 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     /// <param name="value">The value of the key.</param>
     /// <returns><c>true</c> if the key was added; <c>false</c> if the dictionary already contains it, in which case its value does not change.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">If the key is new and the dictionary has reached its maximum capacity.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryAdd(TKey key, TValue value) =>
         TryInsert(key, value, InsertionBehavior.None);
