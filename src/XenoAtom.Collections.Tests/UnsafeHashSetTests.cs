@@ -116,15 +116,16 @@ public class UnsafeHashSetTests
         var set = new UnsafeHashSet<string>();
         set.Add("a");
         set.Add("b");
-        set.Remove("a");
+        set.Remove("b"); // The free slot is not the first one
         CheckNullItem(ref set);
 
         // The buckets, the entries and the free list are still valid
-        CollectionAssert.AreEqual(new[] { "b" }, set.ToArray());
-        Assert.IsTrue(set.Contains("b"));
-        Assert.IsFalse(set.Add("b"));
+        CollectionAssert.AreEqual(new[] { "a" }, set.ToArray());
+        Assert.IsTrue(set.Contains("a"));
+        Assert.IsFalse(set.Add("a"));
         Assert.IsTrue(set.Add("c"));
-        Assert.IsTrue(set.Remove("b"));
+        CollectionAssert.AreEqual(new[] { "a", "c" }, set.ToArray());
+        Assert.IsTrue(set.Remove("a"));
         CollectionAssert.AreEqual(new[] { "c" }, set.ToArray());
 
         set.Clear();
@@ -166,6 +167,7 @@ public class UnsafeHashSetTests
         Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => set.Add(null!)).ParamName);
         Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => set.Contains(null!)).ParamName);
         Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => set.Remove(null!)).ParamName);
+        Assert.AreEqual(0, set.Count);
         Assert.AreEqual(0, ((UnsafeHashSet<string>)set).EnsureCapacity(0), "The storage must not be allocated");
     }
 
