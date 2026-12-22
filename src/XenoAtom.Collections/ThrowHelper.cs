@@ -109,12 +109,6 @@ internal static class ThrowHelper
     }
 
     [DoesNotReturn]
-    public static void ThrowArgumentException(ExceptionArgument argArrayPlusOffTooSmall)
-    {
-        throw new NotImplementedException();
-    }
-
-    [DoesNotReturn]
     public static void ThrowArgumentException(string message)
     {
         throw new ArgumentException(message);
@@ -160,6 +154,12 @@ internal static class ThrowHelper
     public static void ThrowListFullInvalidOperationException()
     {
         throw new InvalidOperationException("The list is full");
+    }
+
+    [DoesNotReturn]
+    public static void ThrowMaximumCapacityInvalidOperationException()
+    {
+        throw new InvalidOperationException("The collection has reached its maximum capacity");
     }
 }
 

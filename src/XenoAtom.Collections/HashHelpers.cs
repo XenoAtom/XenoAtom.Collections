@@ -53,7 +53,7 @@ internal static class HashHelpers
     public static int GetPrime(int min)
     {
         if (min < 0)
-            ThrowHelper.ThrowArgumentException(ExceptionArgument.min);
+            ThrowHelper.ThrowArgumentOutOfRangeException(ExceptionArgument.min);
 
         for (int i = 0; i < Primes.Length; i++)
         {
@@ -74,11 +74,14 @@ internal static class HashHelpers
     // Returns size of hashtable to grow to.
     public static int ExpandPrime(int oldSize)
     {
+        if (oldSize >= MaxPrimeArrayLength)
+            ThrowHelper.ThrowMaximumCapacityInvalidOperationException();
+
         int newSize = 2 * oldSize;
 
         // Allow the hashtables to grow to maximum possible size (~2G elements) before encoutering capacity overflow.
-        // Note that this check works even when _items.Length overflowed thanks to the (uint) cast
-        if ((uint)newSize > MaxPrimeArrayLength && MaxPrimeArrayLength > oldSize)
+        // Note that this check works even when newSize overflowed thanks to the (uint) cast
+        if ((uint)newSize > MaxPrimeArrayLength)
         {
             Debug.Assert(MaxPrimeArrayLength == GetPrime(MaxPrimeArrayLength), "Invalid MaxPrimeArrayLength");
             return MaxPrimeArrayLength;
