@@ -679,24 +679,24 @@ public class UnsafeListTests
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
         [TestMethod]
@@ -1435,24 +1435,24 @@ public class UnsafeListTestsN8
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N8();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -2169,24 +2169,24 @@ public class UnsafeListTestsN16
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N16();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -2903,24 +2903,24 @@ public class UnsafeListTestsN32
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N32();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -3637,24 +3637,24 @@ public class UnsafeListTestsN64
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N64();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -4371,24 +4371,24 @@ public class UnsafeListTestsN128
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N128();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -5105,24 +5105,24 @@ public class UnsafeListTestsN256
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N256();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -5839,24 +5839,24 @@ public class UnsafeListTestsN512
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N512();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     
@@ -6573,24 +6573,24 @@ public class UnsafeListTestsN1024
     public void TestArgumentExceptions()
     {
         var list = new UnsafeList<int>.N1024();
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[0] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[1] = 1);
-        Assert.ThrowsException<IndexOutOfRangeException>(() => list[4] = 1);
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => list.RemoveLast());
-        Assert.ThrowsException<InvalidOperationException>(() => list.Peek());
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => list.Pop());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAt(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Insert(2, 1));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[0] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[1] = 1);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => list[4] = 1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.RemoveAtAndGet(-1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.InsertByRef(2, 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.RemoveLast());
+        Assert.ThrowsExactly<InvalidOperationException>(() => list.Peek());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Pop());
     }
 
     

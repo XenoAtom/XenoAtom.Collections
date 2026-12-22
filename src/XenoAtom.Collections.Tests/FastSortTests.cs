@@ -10,7 +10,7 @@ namespace XenoAtom.Collections.Tests;
 [TestClass]
 public class FastSortTests
 {
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(1)]
     [DataRow(2)]
     [DataRow(3)]
