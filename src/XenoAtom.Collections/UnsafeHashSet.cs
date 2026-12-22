@@ -565,7 +565,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
         {
             get
             {
-                var array = new T[this._collection._count];
+                var array = new T[this._collection.Count];
                 _collection.CopyTo(array, 0);
                 return array;
             }

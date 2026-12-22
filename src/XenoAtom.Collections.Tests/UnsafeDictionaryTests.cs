@@ -3,14 +3,13 @@
 // See license.txt file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace XenoAtom.Collections.Tests;
 
 [TestClass]
 public class UnsafeDictionaryTests
 {
-    // TODO: Add more tests
-
     [TestMethod]
     public void TestAdd()
     {
@@ -162,5 +161,115 @@ public class UnsafeDictionaryTests
         ref var nullRef = ref dict.GetValueRefOrNullRef(6, out exists);
         Assert.IsFalse(exists);
         Assert.IsTrue(Unsafe.IsNullRef(ref nullRef));
+    }
+
+    [TestMethod]
+    public void TestLookupDoesNotAllocate()
+    {
+        var dict = new UnsafeDictionary<int, int>();
+        ref var nullRef = ref dict.GetValueRefOrNullRef(1, out var exists);
+        Assert.IsFalse(exists);
+        Assert.IsTrue(Unsafe.IsNullRef(ref nullRef));
+        Assert.IsFalse(dict.ContainsKey(1));
+        Assert.IsFalse(dict.TryGetValue(1, out _));
+        Assert.IsFalse(dict.Remove(1));
+        // EnsureCapacity(0) returns the current capacity
+        Assert.AreEqual(0, dict.EnsureCapacity(0));
+
+        dict.Add(1, 2);
+        ref var value = ref dict.GetValueRefOrNullRef(1, out exists);
+        Assert.IsTrue(exists);
+        value++;
+        Assert.AreEqual(3, dict[1]);
+    }
+
+    [TestMethod]
+    public void TestExceptions()
+    {
+        var dict = new UnsafeDictionary<string, int>() { { "1", 1 } };
+        Assert.ThrowsExactly<ArgumentException>(() => dict.Add("1", 2));
+        Assert.IsFalse(dict.TryAdd("1", 2));
+        Assert.ThrowsExactly<KeyNotFoundException>(() => dict["2"]);
+        Assert.ThrowsExactly<ArgumentNullException>(() => dict.Add(null!, 2));
+        Assert.ThrowsExactly<ArgumentNullException>(() => dict.ContainsKey(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => dict.Remove(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => { dict.GetValueRefOrNullRef(null!, out _); });
+        Assert.ThrowsExactly<ArgumentNullException>(() => { dict.GetValueRefOrAddDefault(null!, out _); });
+        Assert.AreEqual(1, dict["1"]);
+    }
+
+    [TestMethod]
+    public void TestSameAsDictionaryWithInt() => CheckSameAsDictionary(i => i * 7919 - 1000, i => i);
+
+    [TestMethod]
+    public void TestSameAsDictionaryWithString() => CheckSameAsDictionary(i => i.ToString(), i => i.ToString());
+
+    [TestMethod]
+    public void TestSameAsDictionaryWithStructWithReference() => CheckSameAsDictionary(i => (i, i.ToString()), i => (i.ToString(), i));
+
+    // Applies the same random operations to the dictionary of the .NET runtime
+    private static void CheckSameAsDictionary<TKey, TValue>(Func<int, TKey> getKey, Func<int, TValue> getValue) where TKey : IEquatable<TKey>
+    {
+        var random = new Random(0);
+        var expected = new Dictionary<TKey, TValue>();
+        var dict = new UnsafeDictionary<TKey, TValue>();
+
+        for (int i = 0; i < 20000; i++)
+        {
+            // Grows and shrinks
+            var key = getKey(random.Next((i / 1000 % 2) == 0 ? 1000 : 50));
+            var value = getValue(random.Next(1000));
+            switch (random.Next(8))
+            {
+                case 0:
+                case 1:
+                    Assert.AreEqual(expected.TryAdd(key, value), dict.TryAdd(key, value));
+                    break;
+                case 2:
+                    expected[key] = value;
+                    dict[key] = value;
+                    break;
+                case 3:
+                    ref var expectedRef = ref CollectionsMarshal.GetValueRefOrAddDefault(expected, key, out var expectedExists);
+                    ref var valueRef = ref dict.GetValueRefOrAddDefault(key, out var exists);
+                    Assert.AreEqual(expectedExists, exists);
+                    Assert.AreEqual(expectedRef, valueRef);
+                    expectedRef = value;
+                    valueRef = value;
+                    break;
+                case 4:
+                    Assert.AreEqual(expected.Remove(key), dict.Remove(key));
+                    break;
+                case 5:
+                    Assert.AreEqual(expected.Remove(key, out var expectedValue), dict.Remove(key, out var removedValue));
+                    Assert.AreEqual(expectedValue, removedValue);
+                    break;
+                case 6:
+                    Assert.AreEqual(expected.TryGetValue(key, out expectedValue), dict.TryGetValue(key, out var actualValue));
+                    Assert.AreEqual(expectedValue, actualValue);
+                    Assert.AreEqual(expected.ContainsKey(key), dict.ContainsKey(key));
+                    break;
+                default:
+                    if (random.Next(50) == 0) dict.TrimExcess();
+                    if (random.Next(50) == 0) dict.EnsureCapacity(random.Next(3000));
+                    if (random.Next(500) == 0)
+                    {
+                        expected.Clear();
+                        dict.Clear();
+                    }
+                    break;
+            }
+            Assert.AreEqual(expected.Count, dict.Count);
+        }
+
+        Assert.IsTrue(dict.Count > 0);
+        foreach (var pair in expected)
+        {
+            Assert.AreEqual(pair.Value, dict[pair.Key]);
+        }
+        CollectionAssert.AreEquivalent(expected.ToArray(), dict.ToArray());
+        CollectionAssert.AreEquivalent(expected.Keys.ToArray(), dict.Keys.ToArray());
+        CollectionAssert.AreEquivalent(expected.Values.ToArray(), dict.Values.ToArray());
+        CollectionAssert.AreEquivalent(expected.ToArray(), new UnsafeDictionary<TKey, TValue>((IDictionary<TKey, TValue>)expected).ToArray());
     }
 }

@@ -134,54 +134,10 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
 
     public ref TValue GetValueRefOrNullRef(TKey key, out bool exists)
     {
-        // NOTE: this method is mirrored in CollectionsMarshal.GetValueRefOrAddDefault below.
-        // If you make any changes here, make sure to keep that version in sync as well.
-
-        if (key == null)
-        {
-            ThrowHelper.ThrowArgumentNullException(ExceptionArgument.key);
-        }
-
-        if (_buckets == null)
-        {
-            Initialize(0);
-        }
-        Debug.Assert(_buckets != null);
-
-        Entry[]? entries = _entries;
-        Debug.Assert(entries != null, "expected entries to be non-null");
-
-        uint hashCode = (uint)(key!.GetHashCode());
-
-        ref int bucket = ref GetBucket(hashCode);
-        int i = bucket - 1; // Value in _buckets is 1-based
-
-        ref Entry entry = ref Unsafe.NullRef<Entry>();
-
-        while (true)
-        {
-            // Should be a while loop https://github.com/dotnet/runtime/issues/9422
-            // Test uint in if rather than loop condition to drop range check for following array access
-            if ((uint)i >= (uint)entries.Length)
-            {
-                break;
-            }
-
-            entry = ref entries[i];
-
-            if (entry.hashCode == hashCode && entry.key.Equals(key))
-            {
-                exists = true;
-                return ref entry.value;
-            }
-
-            i = entry.next;
-        }
-
-        exists = false;
-        return ref Unsafe.NullRef<TValue>();
+        ref TValue value = ref FindValue(key);
+        exists = !Unsafe.IsNullRef(ref value);
+        return ref value;
     }
-
 
     public ref TValue GetValueRefOrAddDefault(TKey key, out bool exists)
     {
