@@ -173,5 +173,7 @@ internal enum ExceptionArgument
     key,
     min,
     match,
-    count
+    count,
+    item,
+    equalValue
 }

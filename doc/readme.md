@@ -62,7 +62,7 @@ items.AsSpan().SortByRef(new ItemComparer());
 
 ## Dictionary and hash set
 
-The keys must implement `IEquatable<T>` and must not be null. To compare objects by reference, use `ReferenceEqualityKey<T>` as the type of the key.
+The keys of a dictionary and the items of a hash set must implement `IEquatable<T>`. They must not be null: every method that takes one throws an `ArgumentNullException`. To compare objects by reference, use `ReferenceEqualityKey<T>` as their type.
 
 - `GetValueRefOrNullRef` finds a value and never adds it: check `exists` before using the reference.
 - `GetValueRefOrAddDefault` finds a value, or adds the key with a default value.

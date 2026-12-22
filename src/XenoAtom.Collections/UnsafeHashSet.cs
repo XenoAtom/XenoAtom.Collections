@@ -14,7 +14,7 @@ namespace XenoAtom.Collections;
 /// </summary>
 /// <remarks>
 /// This is a mutable struct: a copy shares the same storage. After a copy, only one of them can be used, otherwise the storage is corrupted and a lookup might never end.
-/// The elements must not be null.
+/// The elements must not be null: the methods that take an element throw an <see cref="ArgumentNullException"/>.
 /// </remarks>
 /// <typeparam name="T">The type of the element.</typeparam>
 [DebuggerTypeProxy(typeof(UnsafeHashSet<>.DebugHashSetView))]
@@ -94,9 +94,18 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// <summary>Determines whether the <see cref="UnsafeHashSet{T}"/> contains the specified element.</summary>
     /// <param name="item">The element to locate in the <see cref="UnsafeHashSet{T}"/> object.</param>
     /// <returns>true if the <see cref="UnsafeHashSet{T}"/> object contains the specified element; otherwise, false.</returns>
-    public readonly bool Contains(T item) => FindItemIndex(item) >= 0;
+    /// <exception cref="ArgumentNullException">If <paramref name="item"/> is null.</exception>
+    public readonly bool Contains(T item)
+    {
+        if (item == null)
+        {
+            ThrowHelper.ThrowArgumentNullException(ExceptionArgument.item);
+        }
 
-    /// <summary>Gets the index of the item in <see cref="_entries"/>, or -1 if it's not in the set.</summary>
+        return FindItemIndex(item!) >= 0;
+    }
+
+    /// <summary>Gets the index of the item in <see cref="_entries"/>, or -1 if it's not in the set. The caller checks that the item is not null.</summary>
     private readonly int FindItemIndex(T item)
     {
         int[]? buckets = _buckets;
@@ -134,8 +143,14 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// </summary>
     /// <param name="item">The item to remove.</param>
     /// <returns><c>true</c> if the item was removed; <c>false</c> if the set does not contain it.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="item"/> is null.</exception>
     public bool Remove(T item)
     {
+        if (item == null)
+        {
+            ThrowHelper.ThrowArgumentNullException(ExceptionArgument.item);
+        }
+
         if (_buckets != null)
         {
             Entry[]? entries = _entries;
@@ -143,7 +158,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
             int last = -1;
 
-            int hashCode = item?.GetHashCode() ?? 0;
+            int hashCode = item!.GetHashCode();
 
             ref int bucket = ref GetBucketRef(hashCode);
             int i = bucket - 1; // Value in buckets is 1-based
@@ -212,6 +227,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// <summary>Adds the specified element to the <see cref="UnsafeHashSet{T}"/>.</summary>
     /// <param name="item">The element to add to the set.</param>
     /// <returns>true if the element is added to the <see cref="UnsafeHashSet{T}"/> object; false if the element is already present.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="item"/> is null.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Add(T item) => AddIfNotPresent(item);
 
@@ -219,17 +235,24 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// <param name="equalValue">The value to search for.</param>
     /// <param name="actualValue">The value from the set that the search found, or the default value of <typeparamref name="T"/> when the search yielded no match.</param>
     /// <returns>A value indicating whether the search was successful.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="equalValue"/> is null.</exception>
     /// <remarks>
     /// This can be useful when you want to reuse a previously stored reference instead of
     /// a newly constructed one (so that more sharing of references can occur) or to look up
     /// a value that has more complete data than the value you currently have, although their
     /// comparer functions indicate they are equal.
     /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] // With the check of null, the JIT does not inline it by itself for value types
     public readonly bool TryGetValue(T equalValue, [MaybeNullWhen(false)] out T actualValue)
     {
+        if (equalValue == null)
+        {
+            ThrowHelper.ThrowArgumentNullException(ExceptionArgument.equalValue);
+        }
+
         if (_buckets != null)
         {
-            int index = FindItemIndex(equalValue);
+            int index = FindItemIndex(equalValue!);
             if (index >= 0)
             {
                 actualValue = _entries![index].Value;
@@ -369,7 +392,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
                 ref Entry entry = ref entries[i];
                 if (entry.Next >= -1)
                 {
-                    entry.HashCode = entry.Value?.GetHashCode() ?? 0;
+                    entry.HashCode = entry.Value.GetHashCode();
                 }
             }
         }
@@ -450,10 +473,15 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     }
 
     /// <summary>Adds the specified element to the set if it's not already contained.</summary>
-    /// <param name="value">The element to add to the set.</param>
+    /// <param name="item">The element to add to the set.</param>
     /// <returns>true if the element is added to the <see cref="UnsafeHashSet{T}"/> object; false if the element is already present.</returns>
-    private bool AddIfNotPresent(T value)
+    private bool AddIfNotPresent(T item)
     {
+        if (item == null)
+        {
+            ThrowHelper.ThrowArgumentNullException(ExceptionArgument.item);
+        }
+
         if (_buckets == null)
         {
             Initialize(0);
@@ -467,7 +495,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
         ref int bucket = ref Unsafe.NullRef<int>();
 
-        hashCode = value!.GetHashCode();
+        hashCode = item!.GetHashCode();
         bucket = ref GetBucketRef(hashCode);
         int i = bucket - 1; // Value in _buckets is 1-based
 
@@ -475,7 +503,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
         while ((uint)i < (uint)entries.Length) // Same as i >= 0, but removes the range check of the array access
         {
             ref Entry entry = ref entries[i];
-            if (entry.HashCode == hashCode && entry.Value.Equals(value))
+            if (entry.HashCode == hashCode && entry.Value.Equals(item))
             {
                 //location = i;
                 return false;
@@ -508,7 +536,7 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
             ref Entry entry = ref entries![index];
             entry.HashCode = hashCode;
             entry.Next = bucket - 1; // Value in _buckets is 1-based
-            entry.Value = value;
+            entry.Value = item;
             bucket = index + 1;
             //location = index;
         }

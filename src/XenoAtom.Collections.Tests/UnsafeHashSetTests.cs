@@ -103,6 +103,79 @@ public class UnsafeHashSetTests
     }
 
     [TestMethod]
+    public void TestNullItemInNewSet()
+    {
+        var set = new UnsafeHashSet<string>();
+        CheckNullItem(ref set);
+        Assert.AreEqual(0, set.EnsureCapacity(0), "The storage must not be allocated");
+    }
+
+    [TestMethod]
+    public void TestNullItemInUsedSet()
+    {
+        var set = new UnsafeHashSet<string>();
+        set.Add("a");
+        set.Add("b");
+        set.Remove("a");
+        CheckNullItem(ref set);
+        CollectionAssert.AreEqual(new[] { "b" }, set.ToArray());
+
+        set.Clear();
+        CheckNullItem(ref set);
+    }
+
+    private static void CheckNullItem(ref UnsafeHashSet<string> set)
+    {
+        var count = set.Count;
+        CheckThrows("item", ref set, static (ref UnsafeHashSet<string> s) => s.Contains(null!));
+        CheckThrows("equalValue", ref set, static (ref UnsafeHashSet<string> s) => s.TryGetValue(null!, out _));
+        CheckThrows("item", ref set, static (ref UnsafeHashSet<string> s) => s.Add(null!));
+        CheckThrows("item", ref set, static (ref UnsafeHashSet<string> s) => s.Remove(null!));
+        Assert.AreEqual(count, set.Count);
+    }
+
+    private delegate bool SetFunc(ref UnsafeHashSet<string> set);
+
+    // A lambda can't capture a ref parameter, so Assert.ThrowsExactly can't be used
+    private static void CheckThrows(string paramName, ref UnsafeHashSet<string> set, SetFunc func)
+    {
+        try
+        {
+            func(ref set);
+        }
+        catch (ArgumentNullException ex)
+        {
+            Assert.AreEqual(paramName, ex.ParamName);
+            return;
+        }
+
+        Assert.Fail($"ArgumentNullException expected for {paramName}");
+    }
+
+    [TestMethod]
+    public void TestNullItemWithInterface()
+    {
+        ICollection<string> set = new UnsafeHashSet<string>();
+        Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => set.Add(null!)).ParamName);
+        Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => set.Contains(null!)).ParamName);
+        Assert.AreEqual("item", Assert.ThrowsExactly<ArgumentNullException>(() => set.Remove(null!)).ParamName);
+        Assert.AreEqual(0, set.Count);
+    }
+
+    [TestMethod]
+    public void TestStructWithNullReference()
+    {
+        // Only the item itself can't be null
+        var set = new UnsafeHashSet<ReferenceEqualityKey<string>>();
+        Assert.IsFalse(set.Contains(default));
+        Assert.IsTrue(set.Add(default));
+        Assert.IsTrue(set.Contains(default));
+        Assert.IsTrue(set.TryGetValue(default, out _));
+        Assert.IsTrue(set.Remove(default));
+        Assert.AreEqual(0, set.Count);
+    }
+
+    [TestMethod]
     public void TestSameAsHashSetWithInt() => CheckSameAsHashSet(i => i * 7919 - 1000);
 
     [TestMethod]
