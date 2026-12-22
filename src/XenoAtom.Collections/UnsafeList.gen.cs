@@ -22,22 +22,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 2;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -45,11 +70,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray2, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -60,15 +95,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N2 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -76,12 +129,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -97,6 +158,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -114,6 +184,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -129,6 +204,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -144,9 +226,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -158,20 +252,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -187,6 +304,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -205,6 +327,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -226,6 +354,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -240,6 +373,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -251,15 +390,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -267,18 +421,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN2 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N2"/>.
+        /// </summary>
         public struct EnumeratorN2 : IEnumerator<T>
         {
             private readonly N2 _list;
@@ -293,15 +459,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -364,22 +540,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 4;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -387,11 +588,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray4, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -402,15 +613,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N4 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -418,12 +647,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -439,6 +676,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -456,6 +702,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -471,6 +722,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -486,9 +744,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -500,20 +770,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -529,6 +822,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -547,6 +845,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -568,6 +872,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -582,6 +891,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -593,15 +908,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -609,18 +939,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN4 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N4"/>.
+        /// </summary>
         public struct EnumeratorN4 : IEnumerator<T>
         {
             private readonly N4 _list;
@@ -635,15 +977,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -706,22 +1058,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 8;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -729,11 +1106,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray8, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -744,15 +1131,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N8 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -760,12 +1165,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -781,6 +1194,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -798,6 +1220,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -813,6 +1240,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -828,9 +1262,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -842,20 +1288,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -871,6 +1340,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -889,6 +1363,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -910,6 +1390,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -924,6 +1409,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -935,15 +1426,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -951,18 +1457,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN8 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N8"/>.
+        /// </summary>
         public struct EnumeratorN8 : IEnumerator<T>
         {
             private readonly N8 _list;
@@ -977,15 +1495,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -1048,22 +1576,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 16;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1071,11 +1624,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray16, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -1086,15 +1649,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N16 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -1102,12 +1683,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -1123,6 +1712,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -1140,6 +1738,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -1155,6 +1758,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -1170,9 +1780,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -1184,20 +1806,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -1213,6 +1858,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -1231,6 +1881,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -1252,6 +1908,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -1266,6 +1927,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1277,15 +1944,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -1293,18 +1975,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN16 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N16"/>.
+        /// </summary>
         public struct EnumeratorN16 : IEnumerator<T>
         {
             private readonly N16 _list;
@@ -1319,15 +2013,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -1390,22 +2094,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 32;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1413,11 +2142,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray32, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -1428,15 +2167,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N32 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -1444,12 +2201,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -1465,6 +2230,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -1482,6 +2256,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -1497,6 +2276,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -1512,9 +2298,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -1526,20 +2324,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -1555,6 +2376,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -1573,6 +2399,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -1594,6 +2426,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -1608,6 +2445,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1619,15 +2462,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -1635,18 +2493,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN32 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N32"/>.
+        /// </summary>
         public struct EnumeratorN32 : IEnumerator<T>
         {
             private readonly N32 _list;
@@ -1661,15 +2531,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -1732,22 +2612,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 64;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1755,11 +2660,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray64, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -1770,15 +2685,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N64 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -1786,12 +2719,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -1807,6 +2748,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -1824,6 +2774,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -1839,6 +2794,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -1854,9 +2816,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -1868,20 +2842,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -1897,6 +2894,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -1915,6 +2917,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -1936,6 +2944,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -1950,6 +2963,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1961,15 +2980,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -1977,18 +3011,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN64 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N64"/>.
+        /// </summary>
         public struct EnumeratorN64 : IEnumerator<T>
         {
             private readonly N64 _list;
@@ -2003,15 +3049,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -2074,22 +3130,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 128;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2097,11 +3178,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray128, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -2112,15 +3203,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N128 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -2128,12 +3237,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -2149,6 +3266,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -2166,6 +3292,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -2181,6 +3312,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -2196,9 +3334,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -2210,20 +3360,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -2239,6 +3412,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -2257,6 +3435,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -2278,6 +3462,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -2292,6 +3481,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2303,15 +3498,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -2319,18 +3529,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN128 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N128"/>.
+        /// </summary>
         public struct EnumeratorN128 : IEnumerator<T>
         {
             private readonly N128 _list;
@@ -2345,15 +3567,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -2416,22 +3648,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 256;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2439,11 +3696,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray256, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -2454,15 +3721,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N256 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -2470,12 +3755,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -2491,6 +3784,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -2508,6 +3810,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -2523,6 +3830,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -2538,9 +3852,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -2552,20 +3878,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -2581,6 +3930,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -2599,6 +3953,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -2620,6 +3980,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -2634,6 +3999,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2645,15 +4016,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -2661,18 +4047,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN256 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N256"/>.
+        /// </summary>
         public struct EnumeratorN256 : IEnumerator<T>
         {
             private readonly N256 _list;
@@ -2687,15 +4085,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -2758,22 +4166,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 512;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2781,11 +4214,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray512, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -2796,15 +4239,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N512 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -2812,12 +4273,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -2833,6 +4302,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -2850,6 +4328,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -2865,6 +4348,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -2880,9 +4370,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -2894,20 +4396,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -2923,6 +4448,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -2941,6 +4471,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -2962,6 +4498,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -2976,6 +4517,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2987,15 +4534,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -3003,18 +4565,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN512 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N512"/>.
+        /// </summary>
         public struct EnumeratorN512 : IEnumerator<T>
         {
             private readonly N512 _list;
@@ -3029,15 +4603,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;
@@ -3100,22 +4684,47 @@ partial struct UnsafeList<T>
 #pragma warning restore CS0649
         private int _count;
 
+        /// <summary>
+        /// Gets the number of items that the list can contain.
+        /// </summary>
         public readonly int Capacity => 1024;
 
+        /// <summary>
+        /// Gets the number of items.
+        /// </summary>
         public readonly int Count => _count;
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// The caller must guarantee that the count is from 0 to <see cref="Capacity"/>. The items added by this method can contain old values,
+        /// and the items removed by this method are not cleared: they can keep objects alive.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Sets the number of items.
+        /// </summary>
+        /// <param name="capacity">Not used, as the capacity is fixed.</param>
+        /// <param name="count">The new number of items.</param>
+        /// <remarks>
+        /// Same as <see cref="UnsafeSetCount(int)"/>.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void UnsafeSetCount(int capacity, int count)
         {
             _count = count;
         }
 
+        /// <summary>
+        /// Gets a reference to the first item.
+        /// </summary>
         public readonly ref T UnsafeFirstRef
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -3123,11 +4732,21 @@ partial struct UnsafeList<T>
             get => ref Unsafe.As<FixedArray1024, T>(ref Unsafe.AsRef(in _items));
         }
 
+        /// <summary>
+        /// Gets a span over the items.
+        /// </summary>
+        /// <returns>A span over the items.</returns>
         [UnscopedRef]
         public readonly Span<T> AsSpan() => MemoryMarshal.CreateSpan(ref UnsafeFirstRef, _count);
 
+        /// <summary>
+        /// Always <c>false</c>.
+        /// </summary>
         public readonly bool IsReadOnly => false;
 
+        /// <summary>
+        /// Removes all the items.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
@@ -3138,15 +4757,33 @@ partial struct UnsafeList<T>
             _count = 0;
         }
 
+        /// <summary>
+        /// Creates a copy of this list.
+        /// </summary>
+        /// <returns>A copy of this list.</returns>
         public readonly N1024 Clone() => this;
 
+        /// <summary>
+        /// Checks if the list contains an item.
+        /// </summary>
+        /// <param name="item">The item to find.</param>
+        /// <returns><c>true</c> if the list contains the item.</returns>
         public readonly bool Contains(T item) => IndexOf(item) >= 0;
 
+        /// <summary>
+        /// Copies the items to a span.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <exception cref="ArgumentException">If the destination is shorter than this list.</exception>
         public readonly void CopyTo(Span<T> array)
         {
             AsSpan().CopyTo(array);
         }
 
+        /// <summary>
+        /// Copies the items to a new array.
+        /// </summary>
+        /// <returns>A new array with the items of this list.</returns>
         public readonly T[] ToArray()
         {
             var array = new T[_count];
@@ -3154,12 +4791,20 @@ partial struct UnsafeList<T>
             return array;
         }
 
+        /// <summary>
+        /// Same as <see cref="Clear"/>.
+        /// </summary>
         public void Reset()
         {
             Clear();
             _count = 0;
         }
 
+        /// <summary>
+        /// Adds an item at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(T item)
         {
@@ -3175,6 +4820,15 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index. If the index is after the last item, adds items up to this index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is negative or not less than the capacity.</exception>
+        /// <remarks>
+        /// All the items added by this method, the ones before the index included, have the default value.
+        /// </remarks>
         [UnscopedRef]
         public ref T UnsafeGetOrCreate(nint index)
         {
@@ -3192,6 +4846,11 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(index);
         }
 
+        /// <summary>
+        /// Adds an item, passed by reference, at the end.
+        /// </summary>
+        /// <param name="item">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddByRef(in T item)
         {
@@ -3207,6 +4866,13 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Insert(nint index, T item)
         {
@@ -3222,9 +4888,21 @@ partial struct UnsafeList<T>
             _count = count + 1;
         }
 
+        /// <summary>
+        /// Inserts an item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the new item, from 0 to <see cref="Count"/>.</param>
+        /// <param name="item">The item to insert. It can be an item of this list.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void InsertByRef(nint index, in T item) => Insert(index, item); // Copies the item, as it can be an item of this list that is about to move
 
+        /// <summary>
+        /// Removes the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to remove.</param>
+        /// <returns><c>true</c> if the item was removed; <c>false</c> if the list does not contain it.</returns>
         public bool Remove(T element)
         {
             var index = IndexOf(element);
@@ -3236,20 +4914,43 @@ partial struct UnsafeList<T>
             return false;
         }
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <param name="comparison">The comparison of two items.</param>
         public void Sort(Comparison<T> comparison) => AsSpan().Sort(comparison);
 
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
         public void Sort<TComparer>() where TComparer : IComparer<T>, new() => Sort(new TComparer());
     
+        /// <summary>
+        /// Sorts the items.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T>
         {
             AsSpan().Sort(comparer);
         }
 
+        /// <summary>
+        /// Sorts the items with a comparer that takes them by reference. The sort is not stable.
+        /// </summary>
+        /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+        /// <param name="comparer">The comparer of two items.</param>
         public void SortByRef<TComparer>(in TComparer comparer) where TComparer : struct, IComparerByRef<T>
         {
             AsSpan().SortByRef(comparer);
         }
 
+        /// <summary>
+        /// Finds the first occurrence of an item.
+        /// </summary>
+        /// <param name="element">The item to find.</param>
+        /// <returns>The index of the item, or -1 if the list does not contain it.</returns>
         public readonly nint IndexOf(T element)
         {
             var comparer = EqualityComparer<T>.Default;
@@ -3265,6 +4966,11 @@ partial struct UnsafeList<T>
             return -1;
         }
 
+        /// <summary>
+        /// Removes the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RemoveAt(nint index)
         {
@@ -3283,6 +4989,12 @@ partial struct UnsafeList<T>
             _count = count;
         }
     
+        /// <summary>
+        /// Removes the item at the specified index and returns it.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T RemoveAtAndGet(nint index)
         {
@@ -3304,6 +5016,11 @@ partial struct UnsafeList<T>
             return item;
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         public T RemoveLast()
         {
             if (_count == 0) ThrowHelper.ThrowInvalidOperationRemoveOnEmptyList();
@@ -3318,6 +5035,12 @@ partial struct UnsafeList<T>
             return removed;
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index.
+        /// </summary>
+        /// <param name="index">The index of the item.</param>
+        /// <returns>A reference to the item.</returns>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
         public ref T this[nint index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -3329,15 +5052,30 @@ partial struct UnsafeList<T>
             }
         }
 
+        /// <summary>
+        /// Gets a reference to the item at the specified index, without a check of the index.
+        /// </summary>
+        /// <param name="index">The index of the item. The caller must guarantee that it is valid.</param>
+        /// <returns>A reference to the item.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [UnscopedRef]
         public readonly ref T UnsafeGetRefAt(nint index) => ref Unsafe.Add(ref UnsafeFirstRef, index);
 
+        /// <summary>
+        /// Same as <see cref="Add"/>.
+        /// </summary>
+        /// <param name="element">The item to add.</param>
+        /// <exception cref="InvalidOperationException">If the list is full.</exception>
         public void Push(T element)
         {
             Add(element);
         }
 
+        /// <summary>
+        /// Gets a reference to the last item.
+        /// </summary>
+        /// <returns>A reference to the last item.</returns>
+        /// <exception cref="InvalidOperationException">If the list is empty.</exception>
         [UnscopedRef]
         public readonly ref T Peek()
         {
@@ -3345,18 +5083,30 @@ partial struct UnsafeList<T>
             return ref UnsafeGetRefAt(_count - 1);
         }
 
+        /// <summary>
+        /// Removes the last item and returns it.
+        /// </summary>
+        /// <returns>The removed item.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the list is empty.</exception>
         public T Pop() => RemoveAtAndGet(_count - 1);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void MoveItems(nint sourceIndex, nint destinationIndex, int count)
             => MemoryMarshal.CreateReadOnlySpan(ref UnsafeGetRefAt(sourceIndex), count).CopyTo(MemoryMarshal.CreateSpan(ref UnsafeGetRefAt(destinationIndex), count));
 
+        /// <summary>
+        /// Gets an enumerator of the items.
+        /// </summary>
+        /// <returns>An enumerator of the items at the time of this call.</returns>
         public EnumeratorN1024 GetEnumerator() => new(this);
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// Enumerates the items of an <see cref="N1024"/>.
+        /// </summary>
         public struct EnumeratorN1024 : IEnumerator<T>
         {
             private readonly N1024 _list;
@@ -3371,15 +5121,25 @@ partial struct UnsafeList<T>
                 _current = default!;
             }
 
+            /// <summary>
+            /// Gets the current item.
+            /// </summary>
             public T Current => _current;
 
             object IEnumerator.Current => Current!;
 
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose()
             {
             }
 
+            /// <summary>
+            /// Moves to the next item.
+            /// </summary>
+            /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 var index = _index;

@@ -27,8 +27,16 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
     private int _freeCount;
     private const int StartOfFreeList = -3;
 
+    /// <summary>
+    /// Creates an empty dictionary, which does not allocate.
+    /// </summary>
     public UnsafeDictionary() : this(0) { }
 
+    /// <summary>
+    /// Creates an empty dictionary with an initial capacity.
+    /// </summary>
+    /// <param name="capacity">The number of items that the dictionary can contain before it has to grow.</param>
+    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="capacity"/> is negative.</exception>
     public UnsafeDictionary(int capacity)
     {
         if (capacity < 0)
@@ -42,6 +50,11 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// Creates a dictionary with the items of another dictionary.
+    /// </summary>
+    /// <param name="dictionary">The dictionary to copy.</param>
+    /// <exception cref="ArgumentNullException">If <paramref name="dictionary"/> is null.</exception>
     public UnsafeDictionary(IDictionary<TKey, TValue> dictionary) :
         this(dictionary?.Count ?? 0)
     {
@@ -53,6 +66,12 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         AddRange(dictionary!);
     }
 
+    /// <summary>
+    /// Creates a dictionary with the items of a collection.
+    /// </summary>
+    /// <param name="collection">The collection to copy.</param>
+    /// <exception cref="ArgumentNullException">If <paramref name="collection"/> is null.</exception>
+    /// <exception cref="ArgumentException">If the collection contains the same key more than once.</exception>
     public UnsafeDictionary(IEnumerable<KeyValuePair<TKey, TValue>> collection) :
         this((collection as ICollection<KeyValuePair<TKey, TValue>>)?.Count ?? 0)
     {
@@ -94,16 +113,32 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// Gets the number of items.
+    /// </summary>
     public int Count => _count - _freeCount;
 
+    /// <summary>
+    /// Gets the keys of the dictionary at the time of this call.
+    /// </summary>
     public KeyCollection Keys => new (this);
 
     ICollection<TKey> IDictionary<TKey, TValue>.Keys => Keys;
 
+    /// <summary>
+    /// Gets the values of the dictionary at the time of this call.
+    /// </summary>
     public ValueCollection Values => new (this);
 
     ICollection<TValue> IDictionary<TKey, TValue>.Values => Values;
 
+    /// <summary>
+    /// Gets or sets the value of a key. The setter adds the key if the dictionary does not contain it.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The value of the key.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">If the dictionary does not contain the key to get.</exception>
     public TValue this[TKey key]
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -125,6 +160,13 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// Adds a key and its value.
+    /// </summary>
+    /// <param name="key">The key to add.</param>
+    /// <param name="value">The value of the key.</param>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
+    /// <exception cref="ArgumentException">If the dictionary already contains the key.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(TKey key, TValue value)
     {
@@ -132,6 +174,13 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         Debug.Assert(modified); // If there was an existing key and the Add failed, an exception will already have been thrown.
     }
 
+    /// <summary>
+    /// Gets a reference to the value of a key.
+    /// </summary>
+    /// <param name="key">The key to find.</param>
+    /// <param name="exists"><c>true</c> if the dictionary contains the key.</param>
+    /// <returns>A reference to the value, or a null reference (see <see cref="Unsafe.IsNullRef{T}(ref readonly T)"/>) if the dictionary does not contain the key. It must not be used after an item is added or removed.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     public ref TValue GetValueRefOrNullRef(TKey key, out bool exists)
     {
         ref TValue value = ref FindValue(key);
@@ -139,6 +188,13 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         return ref value;
     }
 
+    /// <summary>
+    /// Gets a reference to the value of a key, and adds the key with a default value if the dictionary does not contain it.
+    /// </summary>
+    /// <param name="key">The key to find or to add.</param>
+    /// <param name="exists"><c>true</c> if the dictionary already contained the key.</param>
+    /// <returns>A reference to the value. It must not be used after an item is added or removed.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     public ref TValue GetValueRefOrAddDefault(TKey key, out bool exists)
     {
         // NOTE: this method is mirrored in CollectionsMarshal.GetValueRefOrAddDefault below.
@@ -243,6 +299,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         return false;
     }
 
+    /// <summary>
+    /// Removes all the items. The capacity does not change.
+    /// </summary>
     public void Clear()
     {
         int count = _count;
@@ -260,10 +319,21 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// Checks if the dictionary contains a key.
+    /// </summary>
+    /// <param name="key">The key to find.</param>
+    /// <returns><c>true</c> if the dictionary contains the key.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool ContainsKey(TKey key) =>
         !Unsafe.IsNullRef(ref FindValue(key));
 
+    /// <summary>
+    /// Checks if the dictionary contains a value. This method compares all the values.
+    /// </summary>
+    /// <param name="value">The value to find.</param>
+    /// <returns><c>true</c> if the dictionary contains the value.</returns>
     public bool ContainsValue(TValue value)
     {
         Entry[]? entries = _entries;
@@ -334,6 +404,10 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// Gets an enumerator of the items.
+    /// </summary>
+    /// <returns>An enumerator of the items at the time of this call.</returns>
     public Enumerator GetEnumerator() => new Enumerator(this, Enumerator.KeyValuePair);
 
     IEnumerator<KeyValuePair<TKey, TValue>> IEnumerable<KeyValuePair<TKey, TValue>>.GetEnumerator() =>
@@ -521,6 +595,12 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         _entries = entries;
     }
 
+    /// <summary>
+    /// Removes a key and its value.
+    /// </summary>
+    /// <param name="key">The key to remove.</param>
+    /// <returns><c>true</c> if the key was removed; <c>false</c> if the dictionary does not contain it.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     public bool Remove(TKey key)
     {
         // The overload Remove(TKey key, out TValue value) is a copy of this method with one additional
@@ -582,6 +662,13 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         return false;
     }
 
+    /// <summary>
+    /// Removes a key and gets its value.
+    /// </summary>
+    /// <param name="key">The key to remove.</param>
+    /// <param name="value">The removed value, or the default value if the dictionary does not contain the key.</param>
+    /// <returns><c>true</c> if the key was removed; <c>false</c> if the dictionary does not contain it.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     public bool Remove(TKey key, [MaybeNullWhen(false)] out TValue value)
     {
         // This overload is a copy of the overload Remove(TKey key) with one additional
@@ -647,6 +734,13 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         return false;
     }
 
+    /// <summary>
+    /// Tries to get the value of a key.
+    /// </summary>
+    /// <param name="key">The key to find.</param>
+    /// <param name="value">The value of the key, or the default value if the dictionary does not contain it.</param>
+    /// <returns><c>true</c> if the dictionary contains the key.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value)
     {
@@ -661,6 +755,13 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         return false;
     }
 
+    /// <summary>
+    /// Tries to add a key and its value.
+    /// </summary>
+    /// <param name="key">The key to add.</param>
+    /// <param name="value">The value of the key.</param>
+    /// <returns><c>true</c> if the key was added; <c>false</c> if the dictionary already contains it, in which case its value does not change.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key"/> is null.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryAdd(TKey key, TValue value) =>
         TryInsert(key, value, InsertionBehavior.None);
@@ -786,6 +887,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         public TValue value; // Value of entry
     }
 
+    /// <summary>
+    /// Enumerates the items of an <see cref="UnsafeDictionary{TKey, TValue}"/>.
+    /// </summary>
     public struct Enumerator : IEnumerator<KeyValuePair<TKey, TValue>>, IDictionaryEnumerator
     {
         private UnsafeDictionary<TKey, TValue> _dictionary;
@@ -804,6 +908,10 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
             _current = default;
         }
 
+        /// <summary>
+        /// Moves to the next item.
+        /// </summary>
+        /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
         public bool MoveNext()
         {
             // Use unsigned comparison since we set index to dictionary.count+1 when the enumeration ends.
@@ -824,8 +932,14 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
             return false;
         }
 
+        /// <summary>
+        /// Gets the current item.
+        /// </summary>
         public KeyValuePair<TKey, TValue> Current => _current;
 
+        /// <summary>
+        /// Does nothing.
+        /// </summary>
         public void Dispose() { }
 
         object? IEnumerator.Current
@@ -892,19 +1006,38 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// The keys of a dictionary.
+    /// </summary>
     [DebuggerTypeProxy(typeof(UnsafeDictionary<,>.DictionaryKeyCollectionDebugView))]
     [DebuggerDisplay("Count = {Count}")]
     public struct KeyCollection : ICollection<TKey>, ICollection, IReadOnlyCollection<TKey>
     {
         private UnsafeDictionary<TKey, TValue> _dictionary;
 
+        /// <summary>
+        /// Creates the collection of the keys of a dictionary.
+        /// </summary>
+        /// <param name="dictionary">The dictionary.</param>
         public KeyCollection(UnsafeDictionary<TKey, TValue> dictionary)
         {
             _dictionary = dictionary;
         }
 
+        /// <summary>
+        /// Gets an enumerator of the keys.
+        /// </summary>
+        /// <returns>An enumerator of the keys.</returns>
         public Enumerator GetEnumerator() => new Enumerator(_dictionary);
 
+        /// <summary>
+        /// Copies the keys to an array.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <param name="index">The index in the destination of the first key.</param>
+        /// <exception cref="ArgumentNullException">If <paramref name="array"/> is null.</exception>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="ArgumentException">If the destination is too short.</exception>
         public void CopyTo(TKey[] array, int index)
         {
             if (array == null)
@@ -930,6 +1063,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
             }
         }
 
+        /// <summary>
+        /// Gets the number of keys.
+        /// </summary>
         public int Count => _dictionary.Count;
 
         bool ICollection<TKey>.IsReadOnly => true;
@@ -940,6 +1076,11 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         void ICollection<TKey>.Clear() =>
             ThrowHelper.ThrowNotSupportedException(ThrowHelper.NotSupported_KeyCollectionSet);
 
+        /// <summary>
+        /// Checks if the dictionary contains a key.
+        /// </summary>
+        /// <param name="item">The key to find.</param>
+        /// <returns><c>true</c> if the dictionary contains the key.</returns>
         public bool Contains(TKey item) =>
             _dictionary.ContainsKey(item);
 
@@ -1014,6 +1155,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
 
         object ICollection.SyncRoot => null!;
 
+        /// <summary>
+        /// Enumerates the keys of a dictionary.
+        /// </summary>
         public struct Enumerator : IEnumerator<TKey>, IEnumerator
         {
             private UnsafeDictionary<TKey, TValue> _dictionary;
@@ -1027,8 +1171,15 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
                 _currentKey = default;
             }
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose() { }
 
+            /// <summary>
+            /// Moves to the next key.
+            /// </summary>
+            /// <returns><c>true</c> if there is a key; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 while ((uint)_index < (uint)_dictionary._count)
@@ -1047,6 +1198,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
                 return false;
             }
 
+            /// <summary>
+            /// Gets the current key.
+            /// </summary>
             public TKey Current => _currentKey!;
 
             object? IEnumerator.Current
@@ -1070,19 +1224,38 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
         }
     }
 
+    /// <summary>
+    /// The values of a dictionary.
+    /// </summary>
     [DebuggerTypeProxy(typeof(UnsafeDictionary<,>.DictionaryValueCollectionDebugView))]
     [DebuggerDisplay("Count = {Count}")]
     public struct ValueCollection : ICollection<TValue>, ICollection, IReadOnlyCollection<TValue>
     {
         private UnsafeDictionary<TKey, TValue> _dictionary;
 
+        /// <summary>
+        /// Creates the collection of the values of a dictionary.
+        /// </summary>
+        /// <param name="dictionary">The dictionary.</param>
         public ValueCollection(UnsafeDictionary<TKey, TValue> dictionary)
         {
             _dictionary = dictionary;
         }
 
+        /// <summary>
+        /// Gets an enumerator of the values.
+        /// </summary>
+        /// <returns>An enumerator of the values.</returns>
         public Enumerator GetEnumerator() => new Enumerator(_dictionary);
 
+        /// <summary>
+        /// Copies the values to an array.
+        /// </summary>
+        /// <param name="array">The destination.</param>
+        /// <param name="index">The index in the destination of the first value.</param>
+        /// <exception cref="ArgumentNullException">If <paramref name="array"/> is null.</exception>
+        /// <exception cref="IndexOutOfRangeException">If <paramref name="index"/> is out of range.</exception>
+        /// <exception cref="ArgumentException">If the destination is too short.</exception>
         public void CopyTo(TValue[] array, int index)
         {
             if (array == null)
@@ -1108,6 +1281,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
             }
         }
 
+        /// <summary>
+        /// Gets the number of values.
+        /// </summary>
         public int Count => _dictionary.Count;
 
         bool ICollection<TValue>.IsReadOnly => true;
@@ -1191,6 +1367,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
 
         object ICollection.SyncRoot => null!;
 
+        /// <summary>
+        /// Enumerates the values of a dictionary.
+        /// </summary>
         public struct Enumerator : IEnumerator<TValue>, IEnumerator
         {
             private readonly UnsafeDictionary<TKey, TValue> _dictionary;
@@ -1204,8 +1383,15 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
                 _currentValue = default;
             }
 
+            /// <summary>
+            /// Does nothing.
+            /// </summary>
             public void Dispose() { }
 
+            /// <summary>
+            /// Moves to the next value.
+            /// </summary>
+            /// <returns><c>true</c> if there is a value; <c>false</c> after the last one.</returns>
             public bool MoveNext()
             {
                 while ((uint)_index < (uint)_dictionary._count)
@@ -1223,6 +1409,9 @@ public struct UnsafeDictionary<TKey, TValue> : IDictionary<TKey, TValue> where T
                 return false;
             }
 
+            /// <summary>
+            /// Gets the current value.
+            /// </summary>
             public TValue Current => _currentValue!;
 
             object? IEnumerator.Current

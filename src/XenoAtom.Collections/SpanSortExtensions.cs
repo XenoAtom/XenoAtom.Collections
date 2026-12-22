@@ -9,6 +9,9 @@ using System.Runtime.InteropServices;
 
 namespace XenoAtom.Collections;
 
+/// <summary>
+/// Extension methods to sort arrays and spans without an allocation and with a comparer that can be inlined.
+/// </summary>
 public static class SpanSortExtensions
 {
     // This is the threshold where Introspective sort switches to Insertion sort.
@@ -16,18 +19,37 @@ public static class SpanSortExtensions
     // Large value types may benefit from a smaller number.
     internal const int IntrosortSizeThreshold = 16;
 
+    /// <summary>
+    /// Sorts an array with a comparer that takes the items by reference. The sort is not stable.
+    /// </summary>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+    /// <param name="keys">The items to sort.</param>
+    /// <param name="comparer">The comparer of two items.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SortByRef<T, TComparer>(this T[] keys, in TComparer comparer) where TComparer : struct, IComparerByRef<T>
     {
         SortHelperByRef<T, TComparer>.Sort(keys, comparer);
     }
 
+    /// <summary>
+    /// Sorts a span with a comparer that takes the items by reference. The sort is not stable.
+    /// </summary>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+    /// <param name="keys">The items to sort.</param>
+    /// <param name="comparer">The comparer of two items.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SortByRef<T, TComparer>(this Span<T> keys, in TComparer comparer) where TComparer : struct, IComparerByRef<T>
     {
         SortHelperByRef<T, TComparer>.Sort(keys, comparer);
     }
     
+    /// <summary>
+    /// Sorts a span of comparable items. The sort is not stable.
+    /// </summary>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <param name="keys">The items to sort.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Sort<T>(this Span<T> keys) where T : IComparable<T>
     {

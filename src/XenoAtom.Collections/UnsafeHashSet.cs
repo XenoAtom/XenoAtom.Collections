@@ -39,9 +39,17 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
     #region Constructors
 
+    /// <summary>
+    /// Creates an empty set, which does not allocate.
+    /// </summary>
     public UnsafeHashSet() : this(0) { }
 
 
+    /// <summary>
+    /// Creates an empty set with an initial capacity.
+    /// </summary>
+    /// <param name="capacity">The number of items that the set can contain before it has to grow.</param>
+    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="capacity"/> is negative.</exception>
     public UnsafeHashSet(int capacity)
     {
         if (capacity < 0)
@@ -117,6 +125,11 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
         return ref buckets[(uint)hashCode % (uint)buckets.Length];
     }
 
+    /// <summary>
+    /// Removes an item.
+    /// </summary>
+    /// <param name="item">The item to remove.</param>
+    /// <returns><c>true</c> if the item was removed; <c>false</c> if the set does not contain it.</returns>
     public bool Remove(T item)
     {
         if (_buckets != null)
@@ -176,6 +189,10 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
     #region IEnumerable methods
 
+    /// <summary>
+    /// Gets an enumerator of the items.
+    /// </summary>
+    /// <returns>An enumerator of the items at the time of this call.</returns>
     public readonly Enumerator GetEnumerator() => new Enumerator(this);
 
     readonly IEnumerator<T> IEnumerable<T>.GetEnumerator() =>
@@ -220,6 +237,12 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
         return false;
     }
 
+    /// <summary>
+    /// Copies the items to an array.
+    /// </summary>
+    /// <param name="array">The destination.</param>
+    /// <exception cref="ArgumentNullException">If <paramref name="array"/> is null.</exception>
+    /// <exception cref="ArgumentException">If the destination is too short.</exception>
     public readonly void CopyTo(T[] array) => CopyTo(array, 0, Count);
 
     /// <summary>Copies the elements of a <see cref="UnsafeHashSet{T}"/> object to an array, starting at the specified array index.</summary>
@@ -227,6 +250,15 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
     /// <param name="arrayIndex">The zero-based index in array at which copying begins.</param>
     public readonly void CopyTo(T[] array, int arrayIndex) => CopyTo(array, arrayIndex, Count);
 
+    /// <summary>
+    /// Copies a number of items to an array.
+    /// </summary>
+    /// <param name="array">The destination.</param>
+    /// <param name="arrayIndex">The index in the destination of the first item.</param>
+    /// <param name="count">The maximum number of items to copy.</param>
+    /// <exception cref="ArgumentNullException">If <paramref name="array"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="arrayIndex"/> or <paramref name="count"/> is negative.</exception>
+    /// <exception cref="ArgumentException">If the destination is too short.</exception>
     public readonly void CopyTo(T[] array, int arrayIndex, int count)
     {
         if (array == null)
@@ -415,7 +447,6 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
 
     /// <summary>Adds the specified element to the set if it's not already contained.</summary>
     /// <param name="value">The element to add to the set.</param>
-    /// <param name="location">The index into <see cref="_entries"/> of the element.</param>
     /// <returns>true if the element is added to the <see cref="UnsafeHashSet{T}"/> object; false if the element is already present.</returns>
     private bool AddIfNotPresent(T value)
     {
@@ -495,6 +526,9 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
         public T Value;
     }
 
+    /// <summary>
+    /// Enumerates the items of an <see cref="UnsafeHashSet{T}"/>.
+    /// </summary>
     public struct Enumerator : IEnumerator<T>
     {
         private readonly UnsafeHashSet<T> _hashSet;
@@ -508,6 +542,10 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
             _current = default!;
         }
 
+        /// <summary>
+        /// Moves to the next item.
+        /// </summary>
+        /// <returns><c>true</c> if there is an item; <c>false</c> after the last one.</returns>
         public bool MoveNext()
         {
             // Use unsigned comparison since we set index to dictionary.count+1 when the enumeration ends.
@@ -527,8 +565,14 @@ public struct UnsafeHashSet<T> : ICollection<T> where T: IEquatable<T>
             return false;
         }
 
+        /// <summary>
+        /// Gets the current item.
+        /// </summary>
         public T Current => _current;
 
+        /// <summary>
+        /// Does nothing.
+        /// </summary>
         public void Dispose() { }
 
         object? IEnumerator.Current
